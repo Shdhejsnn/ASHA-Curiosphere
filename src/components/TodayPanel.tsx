@@ -38,7 +38,19 @@ export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; asha
     for (const s of subs) if (s.member_id) byMember.set(s.member_id, [...(byMember.get(s.member_id) ?? []), s]);
     const today = new Date();
     const lite = alerts.map((a) => ({ id: a.id, member_id: a.member_id, level: a.level, reason: a.details?.[0]?.reason.hi ?? a.reason, status: a.status, created_at: a.created_at }));
-    return sortDue(members.flatMap((m) => dueForMember(m, byMember.get(m.id) ?? [], lite, today)));
+    const names = new Map(members.map((m) => [m.id, m.name]));
+    const returned: DueItem[] = subs
+      .filter((s) => s.status === "returned" && s.member_id)
+      .map((s) => ({
+        memberId: s.member_id as string,
+        memberName: names.get(s.member_id as string) ?? "",
+        formCode: "RETURNED",
+        title: { en: `Returned by supervisor: ${s.review_note ?? "please check"}`, hi: `पर्यवेक्षक ने लौटाया: ${s.review_note ?? "कृपया जाँचें"}` },
+        due: (s.submitted_at ?? "").slice(0, 10),
+        status: "today" as const,
+        priority: 1,
+      }));
+    return sortDue([...returned, ...members.flatMap((m) => dueForMember(m, byMember.get(m.id) ?? [], lite, today))]);
   }, [subs, alerts, members]);
 
   if (!subs) return <p className="mb-6 text-slate-500">Working out today&apos;s visits…</p>;
@@ -79,13 +91,17 @@ export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; asha
       <ul className="mt-3 divide-y divide-slate-100">
         {shown.map((it) => {
           const href =
-            it.formCode === "ALERT" ? `/alert/${it.alertId}` : `/form/${it.formCode}?member=${it.memberId}${it.visit ? `&visit=${it.visit}` : ""}`;
+            it.formCode === "ALERT"
+              ? `/alert/${it.alertId}`
+              : it.formCode === "RETURNED"
+                ? `/member/${it.memberId}`
+                : `/form/${it.formCode}?member=${it.memberId}${it.visit ? `&visit=${it.visit}` : ""}`;
           return (
             <li key={`${it.memberId}-${it.formCode}-${it.visit ?? ""}`}>
               <Link href={href} className="flex items-center justify-between gap-3 py-2.5">
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{it.memberName}</span>
-                  <span className={`block text-sm ${it.formCode === "ALERT" ? "font-semibold text-red-700" : "text-slate-600"}`}>
+                  <span className={`block text-sm ${it.formCode === "ALERT" ? "font-semibold text-red-700" : it.formCode === "RETURNED" ? "font-semibold text-amber-800" : "text-slate-600"}`}>
                     {it.title.en}
                   </span>
                 </span>

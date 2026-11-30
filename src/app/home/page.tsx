@@ -35,6 +35,10 @@ function HomeContent() {
       router.replace("/");
       return;
     }
+    if (session.role !== "asha") {
+      router.replace("/supervisor");
+      return;
+    }
     setUser(session);
     (async () => {
       const [villageRes, householdsRes] = await Promise.all([

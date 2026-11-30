@@ -29,16 +29,19 @@ export default function IncentivesPage() {
   }, [month, router]);
 
   const grouped = useMemo(() => {
-    const g = new Map<string, { description: string; count: number; amount: number; ref?: string | null }>();
+    const g = new Map<string, { description: string; count: number; amount: number; ref?: string | null; verified: number; rejected: number }>();
     for (const r of rows ?? []) {
-      const cur = g.get(r.activity_code) ?? { description: r.description, count: 0, amount: 0, ref: r.rate_ref };
+      const cur = g.get(r.activity_code) ?? { description: r.description, count: 0, amount: 0, ref: r.rate_ref, verified: 0, rejected: 0 };
       cur.count++;
       cur.amount += r.amount_inr;
+      if (r.status === "verified") cur.verified++;
+      if (r.status === "rejected") cur.rejected++;
       g.set(r.activity_code, cur);
     }
     return [...g.entries()].sort((a, b) => b[1].amount - a[1].amount);
   }, [rows]);
-  const total = (rows ?? []).reduce((s, r) => s + r.amount_inr, 0);
+  const total = (rows ?? []).filter((r) => r.status !== "rejected").reduce((s, r) => s + r.amount_inr, 0);
+  const verifiedTotal = (rows ?? []).filter((r) => r.status === "verified").reduce((s, r) => s + r.amount_inr, 0);
 
   const shift = (delta: number) => {
     const d = new Date(`${month}T00:00:00`);
@@ -73,7 +76,10 @@ export default function IncentivesPage() {
           <section className="mb-4 rounded-xl bg-teal-700 p-4 text-white">
             <p className="text-sm">Logged from your forms this month · इस महीने फ़ॉर्म से दर्ज</p>
             <p className="text-4xl font-bold">₹{total.toLocaleString("en-IN")}</p>
-            <p className="mt-1 text-sm opacity-90">{rows.length} activities · Fixed monthly routine amounts are paid separately.</p>
+            <p className="mt-1 text-sm opacity-90">
+              {rows.length} activities · ₹{verifiedTotal.toLocaleString("en-IN")} verified by your supervisor · Fixed monthly routine amounts are paid
+              separately.
+            </p>
           </section>
 
           {grouped.length === 0 && <p className="text-slate-600">No incentive activities logged yet this month.</p>}
@@ -85,6 +91,8 @@ export default function IncentivesPage() {
                   <span className="block text-sm text-slate-600">{RATE_HI[code] ?? ""}</span>
                   <span className="block text-xs text-slate-500">
                     × {g.count}
+                    {g.verified ? ` · ${g.verified} verified` : ""}
+                    {g.rejected ? ` · ${g.rejected} rejected` : ""}
                     {g.ref ? ` · NHM Annexure I, ${g.ref}` : ""}
                   </span>
                 </span>

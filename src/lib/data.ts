@@ -30,6 +30,7 @@ export interface SubmissionRow {
   risk_level: string | null;
   triggered_rules: string[];
   member_id: string | null;
+  review_note?: string | null;
 }
 
 export async function loadHousehold(id: string): Promise<HouseholdRow> {
@@ -55,7 +56,7 @@ export async function loadMember(id: string): Promise<MemberRow> {
 export async function loadSubmissions(filter: { memberId?: string; householdId?: string; ashaId?: string; formCode?: string }) {
   let q = supabase
     .from("form_submissions")
-    .select("id, form_code, visit_label, data, status, submitted_at, risk_level, triggered_rules, member_id")
+    .select("*")
     .order("submitted_at", { ascending: false })
     .limit(filter.ashaId && !filter.memberId ? 2000 : 200);
   if (filter.memberId) q = q.eq("member_id", filter.memberId);
@@ -103,6 +104,7 @@ export interface IncentiveRow {
   status: string;
   created_at: string;
   rate_ref?: string | null;
+  review_note?: string | null;
 }
 
 export async function loadIncentives(ashaId: string, month: string) {

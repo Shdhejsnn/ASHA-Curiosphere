@@ -6,7 +6,15 @@ Built for the Scaler x Wispr Flow hackathon, "India Runs on Voice" (healthcare t
 
 ## Status
 
-Phase 3 (what happens after Submit) of 7 is done:
+Phase 4 (supervisor screens) of 7 is done:
+
+- ANM, ASHA Facilitator, CHO and Medical Officer log in to `/supervisor`, each with their own tabs: **Alerts**, **Check forms**, **High risk**, **Claims**, **Export** (CHO: NCD, TB and malaria; MO: red, escalated and deaths)
+- Alerts arrive live (Supabase Realtime, polling every 30 s as a backup) with a sound, a browser notification and a banner; supervisors acknowledge, call the ASHA and record the outcome. A red alert unacknowledged for 30 minutes is escalated to the MO
+- Form checking: each form shown read-only with which fields came from voice, the words heard and the transcript; Verify or Return with a note. Returned forms appear on the ASHA's Today list
+- Claims: verify or reject each incentive line; the ASHA sees what was verified
+- Export: any form for any month as a CSV spreadsheet (Hindi-safe for Excel)
+
+Phase 3 (what happens after Submit):
 
 - Danger-sign rules (`src/rules/danger.ts`) run on every submitted form: fixed checks, no AI. Thresholds come from the forms themselves where printed (HBNC: newborn temperature, weight, sepsis signs, mother's pads and fever; CBAC: score above 4, any Part B symptom) and from the BRD drafts otherwise. **Draft: a clinician must verify them before any real use.**
 - A red result opens a full-screen alert, spoken in Hindi, with reasons, what to do, a 108 call button and the referral decision (referred, already at facility, or family refused with a reason). Amber marks the person as high-risk.
@@ -26,7 +34,7 @@ Phase 2 (speak and the fields fill):
 
 Phase 1 (digital forms): 14 official forms in `src/forms/defs`, person pages that list only the forms that apply, Submit that keeps the register in step.
 
-Next: Phase 4, supervisor screens (ANM, Facilitator, CHO, MO): alerts, form checking, claims.
+Next: Phase 5, offline (forms and rules without network; on-device speech).
 
 ## Run it locally
 

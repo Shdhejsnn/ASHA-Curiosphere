@@ -131,7 +131,14 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
                   </span>
                   <span className="block text-slate-500">
                     {s.submitted_at ? new Date(s.submitted_at).toLocaleString("en-IN") : "draft"} · {Object.keys(s.data).length} fields
+                    {s.status === "verified" && <span className="font-medium text-teal-800"> · ✓ verified</span>}
+                    {s.status === "returned" && <span className="font-medium text-amber-800"> · ↩ returned</span>}
                   </span>
+                  {s.status === "returned" && s.review_note && (
+                    <span className="mt-1 block rounded-lg bg-amber-50 p-2 text-amber-950">
+                      Supervisor: “{s.review_note}” · fill the form again with the correction.
+                    </span>
+                  )}
                 </li>
               );
             })}
