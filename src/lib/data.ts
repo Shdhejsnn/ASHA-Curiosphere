@@ -1,0 +1,65 @@
+"use client";
+
+import { supabase } from "./supabase";
+import type { PrefillHousehold, PrefillMember } from "@/forms/prefill";
+
+export const MEMBER_COLUMNS =
+  "id, household_id, name, sex, date_of_birth, age_years, relation_to_head, marital_status, health_insurance, residence_status, is_pregnant, lmp_date, phone";
+
+export interface MemberRow extends PrefillMember {
+  household_id: string;
+  is_pregnant: boolean;
+  lmp_date: string | null;
+}
+
+export interface HouseholdRow extends PrefillHousehold {
+  id: string;
+  village_id: string;
+  household_no: number;
+  last_survey_date: string | null;
+  members: MemberRow[];
+}
+
+export interface SubmissionRow {
+  id: string;
+  form_code: string;
+  visit_label: string | null;
+  data: Record<string, unknown>;
+  status: string;
+  submitted_at: string | null;
+}
+
+export async function loadHousehold(id: string): Promise<HouseholdRow> {
+  const { data, error } = await supabase
+    .from("households")
+    .select(
+      `id, village_id, household_no, head_name, house_type, toilet, drinking_water, electricity, motor_vehicle, cooking_fuel, phone, landmark, last_survey_date, members(${MEMBER_COLUMNS})`
+    )
+    .eq("id", id)
+    .single();
+  if (error) throw new Error(error.message);
+  const h = data as unknown as HouseholdRow;
+  h.members.sort((a, b) => (b.age_years ?? 0) - (a.age_years ?? 0));
+  return h;
+}
+
+export async function loadMember(id: string): Promise<MemberRow> {
+  const { data, error } = await supabase.from("members").select(MEMBER_COLUMNS).eq("id", id).single();
+  if (error) throw new Error(error.message);
+  return data as unknown as MemberRow;
+}
+
+export async function loadSubmissions(filter: { memberId?: string; householdId?: string; ashaId?: string; formCode?: string }) {
+  let q = supabase
+    .from("form_submissions")
+    .select("id, form_code, visit_label, data, status, submitted_at")
+    .order("submitted_at", { ascending: false })
+    .limit(50);
+  if (filter.memberId) q = q.eq("member_id", filter.memberId);
+  if (filter.householdId) q = q.eq("household_id", filter.householdId);
+  if (filter.ashaId) q = q.eq("asha_id", filter.ashaId);
+  if (filter.formCode) q = q.eq("form_code", filter.formCode);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return data as SubmissionRow[];
+}

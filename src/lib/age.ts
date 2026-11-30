@@ -1,3 +1,15 @@
+/**
+ * The date as YYYY-MM-DD in the phone's own timezone. Do not use toISOString()
+ * for this: it gives the UTC date, which in India (UTC+5:30) is still
+ * "yesterday" between midnight and 5:30 am.
+ */
+export function localDateISO(d: Date = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 // Human-friendly age for lists: days for newborns, months under 2 years, else years.
 export function describeAge(dateOfBirth: string | null, today = new Date()): string {
   if (!dateOfBirth) return "age unknown";
@@ -5,9 +17,16 @@ export function describeAge(dateOfBirth: string | null, today = new Date()): str
   const days = Math.floor((today.getTime() - dob.getTime()) / 86_400_000);
   if (days < 0) return "age unknown";
   if (days <= 42) return `${days} days`;
-  const months = Math.floor(days / 30.44);
+  const months = completedMonths(dob, today);
   if (months < 24) return `${months} months`;
-  return `${Math.floor(days / 365.25)} years`;
+  return `${Math.floor(months / 12)} years`;
+}
+
+/** Whole calendar months between two dates (birthday-exact, unlike days / 30.44). */
+function completedMonths(from: Date, to: Date): number {
+  let months = (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth());
+  if (to.getDate() < from.getDate()) months -= 1;
+  return Math.max(0, months);
 }
 
 export function ageInDays(dateOfBirth: string | null, today = new Date()): number | null {

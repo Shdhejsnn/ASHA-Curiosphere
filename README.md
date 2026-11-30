@@ -6,14 +6,15 @@ Built for the Scaler x Wispr Flow hackathon, "India Runs on Voice" (healthcare t
 
 ## Status
 
-Phase 0 (foundation) of 7:
+Phase 1 (digital forms) of 7 is done:
 
-- Next.js web app, installable on Android from Chrome
-- Supabase schema and a made-up demo village (20 households, 75 people)
-- Demo logins for ASHA, ANM, ASHA Facilitator and Medical Officer
-- Gemini connected server-side, with fallback across models when one is busy
+- 14 forms copied field by field from official national formats (household folder, CBAC, HBNC, HBYC, pregnancy registration, ANC, delivery, immunisation, eligible couple, child feeding, malaria M-1, TB support, death notification, village meeting), in English and Hindi
+- Each form is one definition file in `src/forms/defs`; the screen is drawn from it, and Phase 2's voice filling will use the same definitions
+- Each person's page lists only the forms that apply (CBAC for 30+, HBNC for newborns, and so on) and suggests the next visit
+- Submit checks required fields and ranges, saves to Supabase and updates the register (pregnancy registered, delivery adds the babies, death closes the record)
+- `npm test` runs 77 checks on the form definitions, CBAC scoring, ages and dates
 
-Next: Phase 1, digital copies of the official forms (household, CBAC, HBNC, HBYC, pregnancy and ANC, delivery, immunisation, family planning, malaria M-1, TB, death notification).
+Next: Phase 2, speak and the fields fill.
 
 ## Run it locally
 

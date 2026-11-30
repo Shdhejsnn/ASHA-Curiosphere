@@ -1,21 +1,30 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabase, MISSING_TABLE_CODES } from "@/lib/supabase";
 import { clearSession, loadSession } from "@/lib/session";
 import { ROLE_LABELS, type AppUser, type Household, type Village } from "@/lib/types";
-import { ageInDays, describeAge, weeksPregnant } from "@/lib/age";
+import { ageInDays, weeksPregnant } from "@/lib/age";
 import { SetupNotice } from "@/components/SetupNotice";
 
 type Data = { village: Village | null; households: Household[] };
 
 export default function HomePage() {
+  return (
+    <Suspense fallback={null}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+function HomeContent() {
   const router = useRouter();
   const [user, setUser] = useState<AppUser | null>(null);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<{ missing: boolean; message: string } | null>(null);
-  const [openHousehold, setOpenHousehold] = useState<string | null>(null);
+  const saved = useSearchParams().get("saved");
 
   useEffect(() => {
     const session = loadSession();
@@ -115,45 +124,47 @@ export default function HomePage() {
             </p>
           )}
 
+          {saved && (
+            <p role="status" className="mb-4 rounded-xl bg-teal-700 p-3 font-medium text-white">
+              Form submitted · फ़ॉर्म जमा हो गया
+            </p>
+          )}
+
+          {user.role === "asha" && (
+            <div className="mb-6 grid grid-cols-2 gap-2">
+              <Link href="/form/F1" className="rounded-xl border border-teal-700 bg-teal-50 p-3 text-center font-medium text-teal-900">
+                + New household
+                <span className="block text-sm font-normal">नया घर</span>
+              </Link>
+              <Link href="/form/F14" className="rounded-xl border border-teal-700 bg-teal-50 p-3 text-center font-medium text-teal-900">
+                Village meeting
+                <span className="block text-sm font-normal">गाँव की बैठक</span>
+              </Link>
+            </div>
+          )}
+
           <h2 className="mb-2 text-lg font-semibold">Households · घर</h2>
           <ul className="space-y-2">
-            {data.households.map((h) => {
-              const open = openHousehold === h.id;
-              return (
-                <li key={h.id} className="rounded-xl border border-slate-200 bg-white shadow-sm">
-                  <button
-                    onClick={() => setOpenHousehold(open ? null : h.id)}
-                    aria-expanded={open}
-                    className="flex w-full items-center justify-between p-3 text-left"
-                  >
-                    <span>
-                      <span className="block font-semibold">
-                        {h.household_no}. {h.head_name}
-                      </span>
-                      <span className="text-sm text-slate-600">
-                        {h.members.length} people{h.landmark ? ` · ${h.landmark}` : ""}
-                      </span>
+            {data.households.map((h) => (
+              <li key={h.id}>
+                <Link href={`/household/${h.id}`} className="block rounded-xl border border-slate-200 bg-white p-3 shadow-sm active:bg-teal-50">
+                  <span className="flex items-center justify-between">
+                    <span className="font-semibold">
+                      {h.household_no}. {h.head_name}
                     </span>
-                    <span aria-hidden className="text-xl text-slate-400">{open ? "−" : "+"}</span>
-                  </button>
-                  {open && (
-                    <ul className="border-t border-slate-100 px-3 pb-3">
-                      {h.members.map((m) => (
-                        <li key={m.id} className="flex items-center justify-between py-2 text-sm">
-                          <span>
-                            <span className="font-medium">{m.name}</span>{" "}
-                            <span className="text-slate-500">
-                              ({m.sex ?? "?"}, {describeAge(m.date_of_birth)})
-                            </span>
-                          </span>
-                          <MemberTags member={m} />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
+                    <span aria-hidden className="text-xl text-slate-400">›</span>
+                  </span>
+                  <span className="block text-sm text-slate-600">
+                    {h.members.length} people{h.landmark ? ` · ${h.landmark}` : ""}
+                  </span>
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    {h.members.map((m) => (
+                      <MemberTags key={m.id} member={m} />
+                    ))}
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
 
           <SystemCheck />
@@ -184,14 +195,16 @@ function MemberTags({ member }: { member: Household["members"][number] }) {
   if ((member.age_years ?? 0) >= 30) tags.push({ text: "CBAC", className: "bg-violet-100 text-violet-900" });
   if (member.residence_status !== "resident")
     tags.push({ text: "Away", className: "bg-slate-100 text-slate-700" });
+  // Only the tags that need attention appear on the household card.
+  const shown = tags.filter((t) => t.text !== "CBAC" && t.text !== "Away");
   return (
-    <span className="flex flex-wrap justify-end gap-1">
-      {tags.map((t) => (
+    <>
+      {shown.map((t) => (
         <span key={t.text} className={`rounded-full px-2 py-0.5 text-xs font-medium ${t.className}`}>
-          {t.text}
+          {member.name.split(" ")[0]}: {t.text}
         </span>
       ))}
-    </span>
+    </>
   );
 }
 
