@@ -4,7 +4,10 @@
 // - In-app navigation data (RSC): never cached. If it fails offline, Next.js
 //   falls back to a full page load, which is then served from the cache.
 // - /api (speech, AI): network only.
-const CACHE = "asha-app-v2";
+// Every respondWith() must resolve to a Response: never undefined, or the
+// browser throws "Failed to convert value to 'Response'". Offline misses
+// resolve to Response.error(), which the page sees as a normal network error.
+const CACHE = "asha-app-v4";
 const PAGES = ["/", "/home", "/households", "/member", "/household", "/form", "/alert", "/incentives", "/offline", "/supervisor"];
 const ASSETS = ["/manifest.webmanifest", "/icon.svg", "/pcm-worklet.js"];
 
@@ -26,6 +29,13 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/** Keeps a copy of a good response. The copy is made now, before the page reads the body. */
+function save(key, res) {
+  if (!res.ok) return;
+  const copy = res.clone();
+  caches.open(CACHE).then((c) => c.put(key, copy)).catch(() => undefined);
+}
+
 const isRsc = (request, url) => request.headers.get("RSC") === "1" || url.searchParams.has("_rsc");
 
 self.addEventListener("fetch", (event) => {
@@ -45,10 +55,12 @@ self.addEventListener("fetch", (event) => {
       caches.match(request).then(
         (hit) =>
           hit ||
-          fetch(request).then((res) => {
-            if (res.ok) caches.open(CACHE).then((c) => c.put(request, res.clone()));
-            return res;
-          })
+          fetch(request)
+            .then((res) => {
+              save(request, res);
+              return res;
+            })
+            .catch(() => Response.error())
       )
     );
     return;
@@ -60,7 +72,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          if (res.ok) caches.open(CACHE).then((c) => c.put(key, res.clone()));
+          save(key, res);
           return res;
         })
         .catch(() => caches.match(key).then((hit) => hit || caches.match("/home")).then((hit) => hit || Response.error()))
@@ -73,10 +85,10 @@ self.addEventListener("fetch", (event) => {
     caches.match(request).then((hit) => {
       const fresh = fetch(request)
         .then((res) => {
-          if (res.ok) caches.open(CACHE).then((c) => c.put(request, res.clone()));
+          save(request, res);
           return res;
         })
-        .catch(() => hit);
+        .catch(() => hit || Response.error());
       return hit || fresh;
     })
   );

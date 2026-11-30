@@ -43,6 +43,15 @@ export function OfflineAgent() {
           if (navigator.onLine) return prepareForOffline();
         })
         .catch(() => undefined);
+    } else if ("serviceWorker" in navigator) {
+      // Development: a service worker left over from a production run on the
+      // same address would serve stale build files. Remove it and its copies.
+      void navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+        .then(() => caches.keys())
+        .then((keys) => Promise.all(keys.filter((k) => k.startsWith("asha-app-")).map((k) => caches.delete(k))))
+        .catch(() => undefined);
     }
     const flush = () => void flushOutbox().catch(() => undefined);
     flush();
