@@ -9,7 +9,8 @@ Built for the Scaler x Wispr Flow hackathon, "India Runs on Voice" (healthcare t
 Phase 6 (polish and demo), the last of the 7 build phases (0-6), is done:
 
 - **New design.** Deep teal and saffron with an indigo-violet gradient reserved for everything you speak to; rounded cards, icons (lucide), skeleton loading, a greeting header, and a bottom navigation bar for the ASHA (Today, Houses, Earnings, Offline). Design tokens are in `src/app/globals.css`; shared pieces in `src/components/ui`.
-- **UX rules followed:** touch targets of at least 48 px; status always shown with an icon and words, never colour alone; English first with Hindi under it; visible focus rings; animations off for people who ask for reduced motion; required-field progress on every form.
+- **One language at a time:** English by default; the globe button on every screen switches the whole app (labels, forms, messages and spoken prompts) to Hindi and back, remembered on the device (`src/lib/i18n.tsx`).
+- **UX rules followed:** touch targets of at least 48 px; status always shown with an icon and words, never colour alone; visible focus rings; animations off for people who ask for reduced motion; required-field progress on every form.
 - **Big round mic** with a pulsing ring and live level bars; voice-filled fields shown green (heard clearly), yellow with a one-tap "Correct" (please check) or red (required and empty).
 - **Say which form:** on a person's page, say "सात दिन वाला नवजात विज़िट" or "दूसरी एएनसी" and that form and visit open (online via Gemini, offline via the on-phone model; matching rules in `src/forms/pick.ts`).
 - **Demo kit:** `docs/DEMO.md` (2-minute script, checklist, fallbacks); `npm run demo:reset` (dry run) or `npm run demo:reset -- --yes` puts the demo village back to the start; clean backup recordings in `test-audio/synthetic/` (regenerate with `npm run voice-eval`), including `demo-red.wav` for the stage visit.

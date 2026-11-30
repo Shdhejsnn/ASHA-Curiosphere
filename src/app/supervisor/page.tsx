@@ -2,6 +2,8 @@
 
 import { Bell, ClipboardCheck, IndianRupee, LogOut, Siren, Timer } from "lucide-react";
 import { ListSkeleton, Notice, Skeleton } from "@/components/ui";
+import { useLang } from "@/lib/i18n";
+import { LangToggle } from "@/components/LangToggle";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -14,7 +16,13 @@ import { ReviewTab } from "@/components/supervisor/ReviewTab";
 import { ClaimsTab, ExportTab, HighRiskTab } from "@/components/supervisor/OtherTabs";
 
 type Tab = (typeof ROLE_TABS)["anm"][number];
-const TAB_LABEL: Record<Tab, string> = { alerts: "Alerts", review: "Check forms", highrisk: "High risk", claims: "Claims", export: "Export" };
+const TAB_LABEL: Record<Tab, { en: string; hi: string }> = {
+  alerts: { en: "Alerts", hi: "अलर्ट" },
+  review: { en: "Check forms", hi: "फ़ॉर्म जाँच" },
+  highrisk: { en: "High risk", hi: "उच्च जोखिम" },
+  claims: { en: "Claims", hi: "दावे" },
+  export: { en: "Export", hi: "डाउनलोड" },
+};
 const POLL_MS = 30_000;
 
 /** Short two-tone beep for a new red alert (no audio file needed). */
@@ -47,6 +55,11 @@ export default function SupervisorPage() {
   const [live, setLive] = useState(false);
   const knownAlerts = useRef<Set<string> | null>(null);
   const escalating = useRef<Set<string>>(new Set());
+  const { t, pick, lang } = useLang();
+  const langRef = useRef(lang);
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
 
   const refresh = useCallback(async (u: AppUser) => {
     try {
@@ -57,10 +70,13 @@ export default function SupervisorPage() {
       if (knownAlerts.current) {
         const fresh = relevant.filter((a) => !knownAlerts.current!.has(a.id) && a.level === "red");
         if (fresh.length) {
-          const who = fresh.map((a) => (a.member_id && d.people.get(a.member_id)?.name) || "someone").join(", ");
-          setToast(`New danger alert: ${who}`);
+          const hi = langRef.current === "hi";
+          const who = fresh.map((a) => (a.member_id && d.people.get(a.member_id)?.name) || (hi ? "कोई" : "someone")).join(", ");
+          const reason = fresh[0].details?.[0]?.reason[langRef.current] ?? fresh[0].reason;
+          setToast(hi ? `नया ख़तरे का अलर्ट: ${who}` : `New danger alert: ${who}`);
           beep();
-          if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification("ASHA Awaaz: danger alert", { body: `${who}: ${fresh[0].reason}` });
+          if (typeof Notification !== "undefined" && Notification.permission === "granted")
+            new Notification(hi ? "ASHA Awaaz: ख़तरे का अलर्ट" : "ASHA Awaaz: danger alert", { body: `${who}: ${reason}` });
         }
       }
       knownAlerts.current = new Set(relevant.map((a) => a.id));
@@ -126,34 +142,37 @@ export default function SupervisorPage() {
         <div className="relative mx-auto flex max-w-3xl items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm text-white/80">
-              {ROLE_LABELS[user.role].en} · {ROLE_LABELS[user.role].hi}
+              {pick(ROLE_LABELS[user.role])}
             </p>
             <h1 className="text-3xl font-extrabold tracking-tight">{user.name}</h1>
             {village && (
               <p className="mt-0.5 text-sm text-white/85">
-                {village.sub_centre}, {village.phc} · {data?.ashas.length ?? 0} ASHA{data?.ashas.length === 1 ? "" : "s"}
+                {village.sub_centre}, {village.phc} · {t(`${data?.ashas.length ?? 0} ASHA${data?.ashas.length === 1 ? "" : "s"}`, `${data?.ashas.length ?? 0} आशा`)}
               </p>
             )}
             <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold">
               <span className={`h-2 w-2 rounded-full ${live ? "bg-emerald-300 shadow-[0_0_0_3px_rgb(110_231_183/0.3)]" : "bg-white/60"}`} aria-hidden />
-              {live ? "Live updates on" : "Refreshing every 30 seconds"}
+              {live ? t("Live updates on", "लाइव अपडेट चालू") : t("Refreshing every 30 seconds", "हर 30 सेकंड में अपडेट")}
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2">
+            <div className="flex gap-2">
+            <LangToggle tone="onDark" />
             <button
               type="button"
               onClick={() => {
                 clearSession();
                 router.replace("/");
               }}
-              aria-label="Log out"
+              aria-label={t("Log out", "लॉग आउट")}
               className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 active:scale-95"
             >
               <LogOut className="h-5 w-5" aria-hidden />
             </button>
+            </div>
             {typeof Notification !== "undefined" && Notification.permission === "default" && (
               <button type="button" onClick={() => void Notification.requestPermission()} className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-white/15 px-3 text-xs font-semibold ring-1 ring-white/25">
-                <Bell className="h-3.5 w-3.5" aria-hidden /> Allow alerts
+                <Bell className="h-3.5 w-3.5" aria-hidden /> {t("Allow alerts", "अलर्ट चालू करें")}
               </button>
             )}
           </div>
@@ -161,11 +180,11 @@ export default function SupervisorPage() {
       </header>
 
       <main className="relative mx-auto -mt-14 max-w-3xl px-4">
-        <section aria-label="Summary" className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat icon={<Siren className="h-5 w-5" />} value={counts?.red} label="Danger" tone={counts?.red ? "red" : "plain"} />
-          <Stat icon={<Timer className="h-5 w-5" />} value={counts?.escalated} label="Escalated" tone={counts?.escalated ? "red" : "plain"} />
-          <Stat icon={<ClipboardCheck className="h-5 w-5" />} value={counts?.review} label="To check" tone="plain" />
-          <Stat icon={<IndianRupee className="h-5 w-5" />} value={counts?.claims} label="Claim lines" tone="plain" />
+        <section aria-label={t("Summary", "सारांश")} className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Stat icon={<Siren className="h-5 w-5" />} value={counts?.red} label={t("Danger", "ख़तरा")} tone={counts?.red ? "red" : "plain"} />
+          <Stat icon={<Timer className="h-5 w-5" />} value={counts?.escalated} label={t("Escalated", "आगे भेजे गए")} tone={counts?.escalated ? "red" : "plain"} />
+          <Stat icon={<ClipboardCheck className="h-5 w-5" />} value={counts?.review} label={t("To check", "जाँचना बाकी")} tone="plain" />
+          <Stat icon={<IndianRupee className="h-5 w-5" />} value={counts?.claims} label={t("Claim lines", "दावे")} tone="plain" />
         </section>
 
         {toast && (
@@ -185,26 +204,26 @@ export default function SupervisorPage() {
               }}
               className="min-h-10 shrink-0 rounded-xl bg-white px-4 text-sm font-bold text-red-700"
             >
-              View
+              {t("View", "देखें")}
             </button>
           </div>
         )}
         {error && <Notice tone="danger" className="mb-4">{error}</Notice>}
 
         <nav className="mb-4 flex gap-1 overflow-x-auto rounded-2xl bg-white p-1 shadow-sm ring-1 ring-line" role="tablist">
-          {tabs.map((t) => {
-            const n = t === "alerts" ? counts?.red : t === "review" ? counts?.review : 0;
+          {tabs.map((k) => {
+            const n = k === "alerts" ? counts?.red : k === "review" ? counts?.review : 0;
             return (
               <button
-                key={t}
+                key={k}
                 type="button"
                 role="tab"
-                aria-selected={tab === t}
-                onClick={() => setTab(t)}
-                className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition ${tab === t ? "bg-brand-700 text-white shadow-sm" : "text-ink-soft hover:bg-canvas"}`}
+                aria-selected={tab === k}
+                onClick={() => setTab(k)}
+                className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition ${tab === k ? "bg-brand-700 text-white shadow-sm" : "text-ink-soft hover:bg-canvas"}`}
               >
-                {TAB_LABEL[t]}
-                {!!n && <span className={`rounded-full px-1.5 text-xs ${tab === t ? "bg-white/25" : t === "alerts" ? "bg-red-600 text-white" : "bg-brand-100 text-brand-800"}`}>{n}</span>}
+                {pick(TAB_LABEL[k])}
+                {!!n && <span className={`rounded-full px-1.5 text-xs ${tab === k ? "bg-white/25" : k === "alerts" ? "bg-red-600 text-white" : "bg-brand-100 text-brand-800"}`}>{n}</span>}
               </button>
             );
           })}

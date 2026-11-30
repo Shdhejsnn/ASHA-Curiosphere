@@ -23,13 +23,14 @@ const DECISION: Record<string, { en: string; hi: string }> = {
   refused: { en: "Family refused", hi: "परिवार ने मना किया" },
 };
 
-export function timeAgo(iso: string, now = Date.now()): string {
+export function timeAgo(iso: string, now = Date.now(), lang: "en" | "hi" = "en"): string {
+  const hi = lang === "hi";
   const min = Math.round((now - new Date(iso).getTime()) / 60_000);
-  if (min < 1) return "just now";
-  if (min < 60) return `${min} min ago`;
+  if (min < 1) return hi ? "अभी" : "just now";
+  if (min < 60) return hi ? `${min} मिनट पहले` : `${min} min ago`;
   const h = Math.round(min / 60);
-  if (h < 24) return `${h} h ago`;
-  return `${Math.round(h / 24)} days ago`;
+  if (h < 24) return hi ? `${h} घंटे पहले` : `${h} h ago`;
+  return hi ? `${Math.round(h / 24)} दिन पहले` : `${Math.round(h / 24)} days ago`;
 }
 
 export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: SupervisorData; onChanged: () => void }) {
@@ -38,10 +39,10 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
   const [closing, setClosing] = useState<string | null>(null);
   const [showClosed, setShowClosed] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { t, pick } = useLang();
+  const { t, pick, lang } = useLang();
   const now = Date.now();
   const subsById = new Map(data.submissions.map((s) => [s.id, s]));
-  const ashaName = (id: string) => data.ashas.find((a) => a.id === id)?.name ?? "ASHA";
+  const ashaName = (id: string) => data.ashas.find((a) => a.id === id)?.name ?? t("ASHA", "आशा");
   const ashaPhone = (id: string) => data.ashas.find((a) => a.id === id)?.phone ?? null;
 
   const mine = alertsForRole(role, data.alerts, now);
@@ -105,7 +106,7 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
                     )}
                   </p>
                   <p className="text-xs text-ink-soft">
-                    {ashaName(a.asha_id)} · {timeAgo(a.created_at, now)} · {a.form_code ?? ""}
+                    {ashaName(a.asha_id)} · {timeAgo(a.created_at, now, lang)} · {a.form_code ?? ""}
                   </p>
                 </div>
                 {red && (
