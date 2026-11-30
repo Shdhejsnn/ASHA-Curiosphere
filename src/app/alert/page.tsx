@@ -1,5 +1,8 @@
 "use client";
 
+import { Ambulance, ArrowRight, Ban, Bell, Check, Hospital, Loader2, Phone, TriangleAlert, Volume2 } from "lucide-react";
+import { Button, Notice, Skeleton } from "@/components/ui";
+
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { loadSession } from "@/lib/session";
@@ -113,22 +116,35 @@ function AlertPageContent() {
   }
 
   return (
-    <main className={`min-h-screen px-4 pb-10 pt-6 ${red ? "bg-red-700 text-white" : "bg-amber-100 text-amber-950"}`}>
-      <div className="mx-auto max-w-md">
-        {error && <p className="mb-4 rounded-xl bg-white p-3 text-red-900">{error}</p>}
+    <main className={`relative min-h-screen overflow-hidden px-4 pb-10 pt-6 ${red ? "bg-gradient-to-b from-red-600 via-red-700 to-red-900 text-white" : "bg-gradient-to-b from-saffron-100 to-saffron-50 text-ink"}`}>
+      <div aria-hidden className={`absolute -right-24 -top-24 h-72 w-72 rounded-full blur-3xl ${red ? "bg-red-400/30" : "bg-saffron-400/30"}`} />
+      <div className="relative mx-auto max-w-md">
+        {error && <Notice tone="danger" className="mb-4 bg-white">{error}</Notice>}
+        {!alert && !error && <Skeleton className="h-40 opacity-40" />}
         {alert && (
           <>
-            <p className="text-sm font-semibold uppercase tracking-widest opacity-90">{red ? "Danger · ख़तरा" : "Attention · ध्यान दें"}</p>
-            <h1 className="mt-1 text-3xl font-bold">{member?.name ?? "Alert"}</h1>
+            <div className="flex items-center gap-3">
+              <span className={`relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${red ? "bg-white text-red-700" : "bg-saffron-500 text-white"}`}>
+                {red && <span aria-hidden className="absolute inset-0 animate-ping rounded-2xl bg-white/40 motion-reduce:animate-none" />}
+                <TriangleAlert className="relative h-7 w-7" aria-hidden />
+              </span>
+              <div>
+                <p className="text-sm font-bold uppercase tracking-widest opacity-90">{red ? "Danger · ख़तरा" : "Attention · ध्यान दें"}</p>
+                <h1 className="text-3xl font-extrabold leading-tight">{member?.name ?? "Alert"}</h1>
+              </div>
+            </div>
 
-            <ul className="mt-5 space-y-3">
+            <ul className="mt-6 space-y-3">
               {(hits ?? [{ id: "x", level: alert.level, reason: { en: alert.reason, hi: "" }, action: { en: "", hi: "" } }]).map((h) => (
-                <li key={h.id + h.reason.en} className={`rounded-xl p-4 ${red ? "bg-red-800/70" : "bg-white/70"}`}>
-                  <p className="text-lg font-semibold">{h.reason.hi || h.reason.en}</p>
+                <li key={h.id + h.reason.en} className={`rounded-2xl p-4 backdrop-blur ${red ? "bg-white/12 ring-1 ring-white/25" : "bg-white/80 ring-1 ring-saffron-400/40"}`}>
+                  <p className="text-xl font-bold leading-snug">{h.reason.hi || h.reason.en}</p>
                   {h.reason.hi && <p className="text-sm opacity-90">{h.reason.en}</p>}
                   {h.action.en && (
-                    <p className="mt-2 font-medium">
-                      → {h.action.hi} <span className="block text-sm font-normal opacity-90">{h.action.en}</span>
+                    <p className={`mt-3 flex gap-2 rounded-xl p-3 font-semibold ${red ? "bg-white text-red-800" : "bg-saffron-50 text-ink"}`}>
+                      <ArrowRight className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+                      <span>
+                        {h.action.hi} <span className="block text-sm font-normal opacity-90">{h.action.en}</span>
+                      </span>
                     </p>
                   )}
                 </li>
@@ -136,8 +152,11 @@ function AlertPageContent() {
             </ul>
 
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <a href="tel:108" className={`rounded-xl py-4 text-center text-lg font-bold ${red ? "bg-white text-red-800" : "bg-red-700 text-white"}`}>
-                📞 Call 108
+              <a
+                href="tel:108"
+                className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl text-lg font-bold shadow-lg active:scale-[0.98] ${red ? "bg-white text-red-700" : "bg-red-600 text-white"}`}
+              >
+                <Phone className="h-5 w-5" aria-hidden /> Call 108
               </a>
               <button
                 type="button"
@@ -145,60 +164,71 @@ function AlertPageContent() {
                   spoken.current = false;
                   setAlert({ ...alert });
                 }}
-                className={`rounded-xl border-2 py-4 text-lg font-semibold ${red ? "border-white" : "border-amber-900"}`}
+                className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl text-lg font-semibold ring-2 active:scale-[0.98] ${red ? "ring-white/70" : "ring-ink/30"}`}
               >
-                🔊 Hear again
+                <Volume2 className="h-5 w-5" aria-hidden /> Hear again
               </button>
             </div>
             {village && (
-              <p className="mt-3 text-sm opacity-90">
+              <p className="mt-3 flex items-center gap-1.5 text-sm opacity-90">
+                <Hospital className="h-4 w-4 shrink-0" aria-hidden />
                 Nearest: {village.phc} ({village.block}) · Sub-centre: {village.sub_centre}
               </p>
             )}
 
-            <section className={`mt-6 rounded-xl p-4 ${red ? "bg-white text-slate-900" : "bg-white"}`}>
-              <h2 className="text-lg font-semibold">What did you do? · आपने क्या किया?</h2>
-              <div className="mt-3 space-y-2">
+            <section className="card mt-6 p-4 text-ink">
+              <h2 className="text-lg font-bold">What did you do?</h2>
+              <p className="text-sm text-ink-faint">आपने क्या किया?</p>
+              <div className="mt-3 space-y-2" role="radiogroup" aria-label="What did you do?">
                 {(
                   [
-                    ["referred", "Referred now", "अभी रेफ़र किया"],
-                    ["already_at_facility", "Already at a facility", "पहले से अस्पताल में"],
-                    ["refused", "Family refused", "परिवार ने मना किया"],
-                  ] as [Decision, string, string][]
-                ).map(([value, en, hi]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setDecision(value)}
-                    aria-pressed={decision === value}
-                    className={`block w-full rounded-lg border px-3 py-3 text-left ${decision === value ? "border-teal-700 bg-teal-50 ring-1 ring-teal-700" : "border-slate-300"}`}
-                  >
-                    <span className="font-medium">{en}</span> · {hi}
-                  </button>
-                ))}
+                    ["referred", "Referred now", "अभी रेफ़र किया", Ambulance],
+                    ["already_at_facility", "Already at a facility", "पहले से अस्पताल में", Hospital],
+                    ["refused", "Family refused", "परिवार ने मना किया", Ban],
+                  ] as [Decision, string, string, typeof Hospital][]
+                ).map(([value, en, hi, Icon]) => {
+                  const on = decision === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setDecision(value)}
+                      className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border px-3 text-left transition ${on ? "border-brand-600 bg-brand-50 ring-2 ring-brand-500" : "border-line hover:bg-canvas"}`}
+                    >
+                      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${on ? "bg-brand-700 text-white" : "bg-canvas text-ink-soft"}`} aria-hidden>
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span>
+                        <span className="block font-semibold">{en}</span>
+                        <span className="block text-sm text-ink-faint">{hi}</span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
               {decision && (
                 <label className="mt-3 block">
-                  <span className="text-sm font-medium">
+                  <span className="text-sm font-semibold">
                     {decision === "refused" ? "Why did they refuse? (required) · मना क्यों किया? (ज़रूरी)" : "Which facility? · कौन-सा अस्पताल?"}
                   </span>
                   <input
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder={decision === "refused" ? "" : village?.phc ?? ""}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3"
+                    className="mt-1 min-h-12 w-full rounded-xl border border-line px-3.5 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
                   />
                 </label>
               )}
-              <button
-                type="button"
-                onClick={save}
-                disabled={!decision || saving}
-                className="mt-4 w-full rounded-xl bg-teal-700 py-4 text-lg font-semibold text-white disabled:opacity-40"
-              >
+              <Button onClick={save} disabled={!decision || saving} size="lg" className="mt-4 w-full">
+                {saving ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Check className="h-5 w-5" aria-hidden />}
                 {saving ? "Saving…" : "Save · सेव करें"}
-              </button>
-              <p className="mt-2 text-xs text-slate-500">This alert appears on the ANM&apos;s dashboard. · यह अलर्ट एएनएम के डैशबोर्ड पर दिखता है।</p>
+              </Button>
+              <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-faint">
+                <Bell className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                This alert appears on the ANM&apos;s dashboard. · यह अलर्ट एएनएम के डैशबोर्ड पर दिखता है।
+              </p>
             </section>
           </>
         )}

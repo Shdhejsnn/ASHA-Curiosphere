@@ -82,3 +82,13 @@ describe("one answer to one question (the reliable offline path)", () => {
     expect(parseAnswer("सामान्य", field("fetal_movements"))).toBe("normal");
   });
 });
+
+describe("stage demo recording (on-phone model output)", () => {
+  it("reads the red ANC visit, even with बाई heard as बा", () => {
+    const form = getForm("F6")!;
+    const ctx: FormContext = { today: new Date("2026-11-30"), visit: "anc-2", member: null } as unknown as FormContext;
+    const text = "सुनीता का बीपी एक सौ साठ बा एक सौ दस है एच बी साढ़े आठ है दो दिन से तेज़ सिरदर्द है और धुंधला दिख रहा है पैरों में सूजन है आयरन की तीस गोलियां दीं बच्चे की हलचल ठीक है";
+    const r = parseTranscript(text, voiceFields(form, {}, ctx));
+    expect(r.values).toMatchObject({ bp_systolic: 160, bp_diastolic: 110, hb: 8.5, ifa_tablets: 30 });
+  });
+});

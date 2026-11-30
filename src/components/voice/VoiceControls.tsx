@@ -1,56 +1,55 @@
 "use client";
 
 import { useState } from "react";
+import { CircleAlert, CloudOff, Loader2, Mic, MessageSquareQuote, SkipForward, Sparkles, Square, Volume2, X } from "lucide-react";
 import type { Question, VoiceState } from "./useVoiceFill";
 import { MAX_SECONDS } from "./useVoiceFill";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-/** The big button in the bottom bar. */
-export function MicButton({
-  state,
-  onStart,
-  onStop,
-}: {
-  state: VoiceState;
-  onStart: () => void;
-  onStop: () => void;
-}) {
+/** The big round mic in the bottom bar: the one thing she always looks for. */
+export function MicButton({ state, onStart, onStop }: { state: VoiceState; onStart: () => void; onStop: () => void }) {
   const recording = state.phase === "recording";
   const busy = state.phase === "processing";
   return (
-    <button
-      type="button"
-      onClick={recording ? onStop : onStart}
-      disabled={busy}
-      aria-label={recording ? "Stop recording" : "Speak to fill the form"}
-      className={`flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-4 text-lg font-semibold text-white disabled:opacity-50 ${
-        recording ? "animate-pulse bg-red-600" : "bg-indigo-700"
-      }`}
-    >
-      {recording ? (
-        <>
-          <span aria-hidden className="inline-block h-3 w-3 rounded-sm bg-white" />
-          {mmss(state.seconds)}
-        </>
-      ) : busy ? (
-        "…"
-      ) : (
-        <>
-          <MicIcon />
-          <span>Speak · बोलें</span>
-        </>
-      )}
-    </button>
+    <div className="flex shrink-0 flex-col items-center">
+      <button
+        type="button"
+        onClick={recording ? onStop : onStart}
+        disabled={busy}
+        aria-label={recording ? "Stop recording" : "Speak to fill the form"}
+        className={`relative isolate grid h-16 w-16 place-items-center rounded-full text-white shadow-[var(--shadow-float)] transition active:scale-95 disabled:opacity-60 ${
+          recording ? "voice-ring bg-red-600" : "bg-voice"
+        }`}
+      >
+        {recording ? (
+          <Square className="h-6 w-6 fill-current" aria-hidden />
+        ) : busy ? (
+          <Loader2 className="h-7 w-7 animate-spin" aria-hidden />
+        ) : (
+          <Mic className="h-7 w-7" aria-hidden />
+        )}
+      </button>
+      <span className="mt-1 text-xs font-bold text-ink-soft" aria-hidden>
+        {recording ? mmss(state.seconds) : busy ? "…" : "बोलें"}
+      </span>
+    </div>
   );
 }
 
-function MicIcon() {
+/** Live level bars while listening (purely visual). */
+function LevelBars({ level }: { level: number }) {
+  const bars = [0.5, 0.8, 1, 0.7, 0.9, 0.6, 1, 0.75, 0.55];
   return (
-    <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-      <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none" />
-      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
-    </svg>
+    <div className="flex h-8 items-center gap-1" aria-hidden>
+      {bars.map((b, i) => (
+        <span
+          key={i}
+          className="w-1.5 rounded-full bg-red-500 transition-[height] duration-100"
+          style={{ height: `${Math.round(Math.max(0.15, Math.min(1, Math.sqrt(level) * 1.8 * b)) * 100)}%` }}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -78,12 +77,19 @@ export function VoiceStatus({
 
   if (state.phase === "idle" && !state.transcript && !state.error) {
     return (
-      <div className="mb-4 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-950">
-        Press <span className="font-semibold">Speak</span> and tell the visit in your own words. The fields will fill
-        themselves; check them and press Submit.
-        <span className="mt-1 block text-indigo-900/80">
-          <span className="font-semibold">बोलें</span> दबाएँ और अपनी भाषा में भ्रमण के बारे में बताइए। फ़ॉर्म अपने आप भरेगा; जाँच कर जमा करें।
-        </span>
+      <div className="mb-4 overflow-hidden rounded-[var(--radius-card)] bg-voice p-4 text-white shadow-sm">
+        <div className="flex items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/20" aria-hidden>
+            <Sparkles className="h-5 w-5" />
+          </span>
+          <div className="text-sm">
+            <p className="text-base font-bold">Just speak the visit</p>
+            <p className="text-white/90">
+              Press the <span className="font-semibold">mic</span> and say it in your own words. The form fills itself; check it and press Submit.
+            </p>
+            <p className="mt-1.5 text-white/85">माइक दबाएँ और अपनी भाषा में बताइए। फ़ॉर्म अपने आप भरेगा।</p>
+          </div>
+        </div>
       </div>
     );
   }
@@ -91,34 +97,50 @@ export function VoiceStatus({
   return (
     <div className="mb-4 space-y-3" aria-live="polite">
       {state.phase === "recording" && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3">
-          <p className="font-semibold text-red-900">
-            {state.answering ? "Listening for the answer… · जवाब सुन रहे हैं…" : "Listening… · सुन रहे हैं…"}
-          </p>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-red-100" aria-hidden>
-            <div className="h-full bg-red-500 transition-[width]" style={{ width: `${Math.round(state.level * 100)}%` }} />
+        <div className="card border-red-200 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="flex items-center gap-2 font-bold text-red-700">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75 motion-reduce:animate-none" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-600" />
+                </span>
+                {state.answering ? "Listening for the answer…" : "Listening…"}
+              </p>
+              <p className="text-sm text-ink-faint">{state.answering ? "जवाब सुन रहे हैं…" : "सुन रहे हैं… बोलकर स्टॉप दबाएँ"}</p>
+            </div>
+            <LevelBars level={state.level} />
           </div>
-          <p className="mt-1 text-xs text-red-900/80">
-            {mmss(state.seconds)} of {mmss(MAX_SECONDS)}. Press stop when you finish. · बोलकर स्टॉप दबाएँ।
-          </p>
-          {state.seconds > MAX_SECONDS - 30 && <p className="mt-1 text-xs font-semibold text-red-900">Stopping soon.</p>}
-          <button type="button" onClick={onCancel} className="mt-2 text-sm underline">
-            Cancel · रद्द करें
-          </button>
+          <div className="mt-3 flex items-center justify-between text-xs text-ink-soft">
+            <span>
+              {mmss(state.seconds)} / {mmss(MAX_SECONDS)}
+              {state.seconds > MAX_SECONDS - 30 && <span className="ml-2 font-bold text-red-700">Stopping soon</span>}
+            </span>
+            <button type="button" onClick={onCancel} className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2 font-semibold text-ink-soft hover:bg-canvas">
+              <X className="h-4 w-4" aria-hidden /> Cancel · रद्द करें
+            </button>
+          </div>
         </div>
       )}
 
       {state.phase === "processing" && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 font-medium text-indigo-950">
-          Understanding and filling the form… · समझकर फ़ॉर्म भर रहे हैं…
+        <div className="card flex items-center gap-3 p-4">
+          <span className="bg-voice grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white" aria-hidden>
+            <Loader2 className="h-5 w-5 animate-spin" />
+          </span>
+          <div>
+            <p className="font-bold">Understanding and filling the form…</p>
+            <p className="text-sm text-ink-faint">समझकर फ़ॉर्म भर रहे हैं…</p>
+          </div>
         </div>
       )}
 
       {state.error && (
-        <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          {state.error}
+        <div role="alert" className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+          <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+          <p className="flex-1">{state.error}</p>
           {state.phase === "error" && (
-            <button type="button" onClick={onDismissError} className="ml-2 underline">
+            <button type="button" onClick={onDismissError} className="min-h-10 rounded-xl bg-white px-3 font-semibold ring-1 ring-red-200">
               OK
             </button>
           )}
@@ -126,30 +148,40 @@ export function VoiceStatus({
       )}
 
       {state.transcript && state.phase !== "recording" && (
-        <div className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
+        <div className="card p-4 text-sm">
           <div className="flex items-center justify-between gap-2">
-            <p className="font-semibold text-emerald-800">
-              Filled {state.filled.length} {state.filled.length === 1 ? "field" : "fields"} · {state.filled.length} भरे
+            <p className="flex items-center gap-2 text-base font-bold text-brand-800">
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-100" aria-hidden>
+                <Sparkles className="h-4 w-4" />
+              </span>
+              Filled {state.filled.length} {state.filled.length === 1 ? "field" : "fields"}
+              <span className="font-normal text-ink-faint">· {state.filled.length} भरे</span>
             </p>
-            <div className="flex gap-2">
-              {state.filled.length > 0 && (
-                <button type="button" onClick={onReadBack} className="rounded-lg border border-slate-300 px-2 py-1">
-                  🔊 Read back
-                </button>
-              )}
-              <button type="button" onClick={() => setShowTranscript((v) => !v)} className="rounded-lg border border-slate-300 px-2 py-1" aria-expanded={showTranscript}>
-                {showTranscript ? "Hide" : "Heard"}
+          </div>
+          <div className="mt-3 flex gap-2">
+            {state.filled.length > 0 && (
+              <button type="button" onClick={onReadBack} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-canvas font-semibold text-ink ring-1 ring-line">
+                <Volume2 className="h-4 w-4" aria-hidden /> Read back · सुनें
               </button>
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowTranscript((v) => !v)}
+              aria-expanded={showTranscript}
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-canvas font-semibold text-ink ring-1 ring-line"
+            >
+              <MessageSquareQuote className="h-4 w-4" aria-hidden /> {showTranscript ? "Hide" : "What I heard"}
+            </button>
           </div>
           {state.offline && (
-            <p className="mt-2 rounded-lg bg-slate-800 p-2 text-white">
-              📴 Filled on the phone without network: please check each yellow field. · बिना नेटवर्क फ़ोन पर भरा: हर पीला खाना जाँचें।
+            <p className="mt-3 flex items-start gap-2 rounded-xl bg-ink p-3 text-white">
+              <CloudOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              <span>Filled on the phone without network: please check each yellow field. · बिना नेटवर्क फ़ोन पर भरा: हर पीला खाना जाँचें।</span>
             </p>
           )}
-          {showTranscript && <p className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-slate-800">“{state.transcript}”</p>}
+          {showTranscript && <p className="mt-3 whitespace-pre-wrap rounded-xl border-l-4 border-voice-500 bg-indigo-50/60 p-3 italic text-ink">“{state.transcript}”</p>}
           {state.rejected.length > 0 && (
-            <ul className="mt-2 space-y-1 text-amber-900">
+            <ul className="mt-3 space-y-1 rounded-xl bg-saffron-50 p-3 text-saffron-700">
               {state.rejected.map((r) => (
                 <li key={r.id}>
                   Heard “{String(r.value)}” for {labelFor(r.id)}, but it is {r.reason}. Please check. · कृपया जाँचें।
@@ -161,27 +193,27 @@ export function VoiceStatus({
       )}
 
       {state.question && (state.phase === "asking" || (state.phase === "recording" && state.answering) || state.phase === "processing") && (
-        <div className="rounded-xl border-2 border-amber-400 bg-amber-50 p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">Still needed · अभी चाहिए</p>
-          <p className="mt-1 text-lg font-semibold text-amber-950">{state.question.text}</p>
-          <p className="text-sm text-amber-900/80">{state.question.field.label.en}</p>
+        <div className="rounded-[var(--radius-card)] border-2 border-saffron-400 bg-saffron-50 p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-wider text-saffron-700">Still needed · अभी चाहिए</p>
+          <p className="mt-1 text-xl font-bold leading-snug text-ink">{state.question.text}</p>
+          <p className="text-sm text-ink-soft">{state.question.field.label.en}</p>
           {state.phase === "asking" && (
             <div className="mt-3 flex gap-2">
               <button
                 type="button"
                 onClick={() => state.question && onAnswer(state.question)}
-                className="flex-1 rounded-lg bg-indigo-700 py-3 font-semibold text-white"
+                className="bg-voice inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl font-semibold text-white shadow-sm active:scale-[0.98]"
               >
-                🎤 Answer · जवाब दें
+                <Mic className="h-5 w-5" aria-hidden /> Answer · जवाब दें
               </button>
-              <button type="button" onClick={onSkip} className="rounded-lg border border-slate-300 bg-white px-4 py-3">
-                Skip · छोड़ें
+              <button type="button" onClick={onSkip} className="inline-flex min-h-12 items-center gap-1 rounded-2xl bg-white px-4 font-semibold ring-1 ring-line">
+                <SkipForward className="h-4 w-4" aria-hidden /> Skip
               </button>
             </div>
           )}
           {state.phase === "recording" && state.answering && (
-            <button type="button" onClick={onStopAnswer} className="mt-3 w-full rounded-lg bg-red-600 py-3 font-semibold text-white">
-              ■ Done · हो गया
+            <button type="button" onClick={onStopAnswer} className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-red-600 font-semibold text-white">
+              <Square className="h-4 w-4 fill-current" aria-hidden /> Done · हो गया
             </button>
           )}
         </div>

@@ -7,13 +7,14 @@ import { briefingText, dueForMember, sortDue, type DueItem } from "@/rules/due";
 import type { SubjectMember } from "@/forms/types";
 import { speak, stopSpeaking } from "@/lib/speak";
 import { alertUrl, formUrl, memberUrl } from "@/lib/routes";
+import { CalendarCheck, ChevronRight, CircleAlert, Clock, RotateCcw, Square, TriangleAlert, Volume2 } from "lucide-react";
+import { Badge, Skeleton } from "@/components/ui";
 
-const STATUS_STYLE: Record<DueItem["status"], string> = {
-  overdue: "bg-red-100 text-red-800",
-  today: "bg-teal-100 text-teal-900",
-  soon: "bg-slate-100 text-slate-700",
+const STATUS: Record<DueItem["status"], { tone: "red" | "brand" | "neutral"; label: string; Icon: typeof Clock }> = {
+  overdue: { tone: "red", label: "Overdue · देर", Icon: CircleAlert },
+  today: { tone: "brand", label: "Today · आज", Icon: CalendarCheck },
+  soon: { tone: "neutral", label: "Soon · जल्द", Icon: Clock },
 };
-const STATUS_LABEL: Record<DueItem["status"], string> = { overdue: "Overdue · देर", today: "Today · आज", soon: "Soon · जल्द" };
 
 /** Today's work for the ASHA, in priority order, with the spoken morning briefing. */
 export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; ashaName: string; members: SubjectMember[] }) {
@@ -54,25 +55,34 @@ export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; asha
     return sortDue([...returned, ...members.flatMap((m) => dueForMember(m, byMember.get(m.id) ?? [], lite, today))]);
   }, [subs, alerts, members]);
 
-  if (!subs) return <p className="mb-6 text-slate-500">Working out today&apos;s visits…</p>;
+  if (!subs)
+    return (
+      <div className="card mb-4 space-y-3 p-4" role="status" aria-label="Loading today's visits">
+        <Skeleton className="h-6 w-32" />
+        <Skeleton className="h-14" />
+        <Skeleton className="h-14" />
+        <Skeleton className="h-14" />
+      </div>
+    );
 
   const urgent = items.filter((i) => i.formCode !== "F2");
   const cbac = items.filter((i) => i.formCode === "F2");
   const shown = showAll ? urgent : urgent.slice(0, 6);
 
   return (
-    <section className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm" aria-labelledby="today-heading">
-      <div className="flex items-center justify-between gap-2">
+    <section className="card mb-4 overflow-hidden" aria-labelledby="today-heading">
+      <div className="flex items-center justify-between gap-3 p-4 pb-2">
         <div>
-          <h2 id="today-heading" className="text-lg font-semibold">
-            Today · आज के काम
+          <h2 id="today-heading" className="text-lg font-bold leading-tight">
+            Today&apos;s visits <span className="text-sm font-normal text-ink-faint">· आज के काम</span>
           </h2>
-          <p className="text-sm text-slate-600">
-            {urgent.length} visits{cbac.length ? ` · ${cbac.length} CBAC pending` : ""}
+          <p className="text-sm text-ink-faint">
+            {urgent.length} visits{cbac.length ? ` + ${cbac.length} CBAC` : ""}
           </p>
         </div>
         <button
           type="button"
+          aria-pressed={speaking}
           onClick={async () => {
             if (speaking) {
               stopSpeaking();
@@ -83,13 +93,14 @@ export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; asha
             await speak(briefingText(ashaName, items));
             setSpeaking(false);
           }}
-          className="shrink-0 rounded-xl bg-indigo-700 px-3 py-3 font-semibold text-white"
+          className={`relative inline-flex min-h-12 shrink-0 items-center gap-2 rounded-2xl px-4 font-semibold text-white shadow-sm ${speaking ? "bg-ink" : "bg-voice"}`}
         >
-          {speaking ? "■ Stop" : "🔊 Briefing"}
+          {speaking ? <Square className="h-4 w-4 fill-current" aria-hidden /> : <Volume2 className="h-5 w-5" aria-hidden />}
+          {speaking ? "Stop" : "Briefing · सुनें"}
         </button>
       </div>
 
-      <ul className="mt-3 divide-y divide-slate-100">
+      <ul className="px-2 pb-2">
         {shown.map((it) => {
           const href =
             it.formCode === "ALERT"
@@ -97,27 +108,48 @@ export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; asha
               : it.formCode === "RETURNED"
                 ? memberUrl(it.memberId)
                 : formUrl(it.formCode, { member: it.memberId, visit: it.visit });
+          const isAlert = it.formCode === "ALERT";
+          const isReturned = it.formCode === "RETURNED";
+          const st = STATUS[it.status];
           return (
             <li key={`${it.memberId}-${it.formCode}-${it.visit ?? ""}`}>
-              <Link href={href} className="flex items-center justify-between gap-3 py-2.5">
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{it.memberName}</span>
-                  <span className={`block text-sm ${it.formCode === "ALERT" ? "font-semibold text-red-700" : it.formCode === "RETURNED" ? "font-semibold text-amber-800" : "text-slate-600"}`}>
-                    {it.title.en}
-                  </span>
+              <Link
+                href={href}
+                className={`flex min-h-16 items-center gap-3 rounded-2xl p-2.5 transition active:scale-[0.99] ${isAlert ? "bg-red-50 hover:bg-red-100" : "hover:bg-canvas"}`}
+              >
+                <span
+                  aria-hidden
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${isAlert ? "bg-red-600 text-white" : isReturned ? "bg-saffron-100 text-saffron-700" : "bg-brand-50 text-brand-700"}`}
+                >
+                  {isAlert ? <TriangleAlert className="h-5 w-5" /> : isReturned ? <RotateCcw className="h-5 w-5" /> : <span className="text-sm font-bold">{it.formCode}</span>}
                 </span>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[it.status]}`}>{STATUS_LABEL[it.status]}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{it.memberName}</span>
+                  <span className={`block truncate text-sm ${isAlert ? "font-semibold text-red-700" : isReturned ? "font-medium text-saffron-700" : "text-ink-soft"}`}>{it.title.en}</span>
+                  <span className="block truncate text-xs text-ink-faint">{it.title.hi}</span>
+                </span>
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                  <Badge tone={st.tone}>
+                    <st.Icon className="h-3 w-3" aria-hidden />
+                    {st.label.split(" · ")[0]}
+                  </Badge>
+                  <ChevronRight className="h-4 w-4 text-ink-faint" aria-hidden />
+                </span>
               </Link>
             </li>
           );
         })}
       </ul>
       {urgent.length > 6 && (
-        <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-2 text-sm font-medium text-teal-800 underline">
-          {showAll ? "Show fewer" : `Show all ${urgent.length}`}
+        <button type="button" onClick={() => setShowAll((v) => !v)} className="min-h-12 w-full border-t border-line text-sm font-semibold text-brand-700">
+          {showAll ? "Show fewer · कम दिखाएँ" : `Show all ${urgent.length} · सब देखें`}
         </button>
       )}
-      {urgent.length === 0 && <p className="mt-2 text-slate-600">No urgent visits today. · आज कोई ज़रूरी भ्रमण नहीं।</p>}
+      {urgent.length === 0 && (
+        <p className="px-4 pb-4 text-ink-soft">
+          No urgent visits today. · आज कोई ज़रूरी भ्रमण नहीं।
+        </p>
+      )}
     </section>
   );
 }

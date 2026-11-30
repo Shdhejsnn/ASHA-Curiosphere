@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { loadSession } from "@/lib/session";
 import { loadHousehold, type HouseholdRow } from "@/lib/data";
-import { describeAge, weeksPregnant } from "@/lib/age";
+import { ageInDays, describeAge, weeksPregnant } from "@/lib/age";
+import { Baby, ChevronRight, FolderOpen } from "lucide-react";
+import { Badge, ListSkeleton, Notice, SectionTitle } from "@/components/ui";
 import { formsForMember } from "@/forms/registry";
 import { PageHeader } from "@/components/PageHeader";
 import { formUrl, memberUrl } from "@/lib/routes";
@@ -37,46 +39,55 @@ function HouseholdPageContent() {
   return (
     <main className="mx-auto min-h-screen max-w-md px-4 pb-16">
       <PageHeader
-        back="/home"
+        back="/households"
         title={household ? `${household.household_no}. ${household.head_name}` : "Household"}
         subtitle={household?.landmark ?? undefined}
       />
-      {error && <p className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">{error}</p>}
+      {error && <Notice tone="danger">{error}</Notice>}
+      {!household && !error && <ListSkeleton rows={4} />}
       {household && (
         <>
-          <Link
-            href={formUrl("F1", { household: household.id })}
-            className="mb-6 block rounded-xl border border-teal-700 bg-teal-50 p-4"
-          >
-            <span className="block font-semibold text-teal-900">Household and family folder (F1)</span>
-            <span className="text-sm text-teal-900/80">
-              परिवार फ़ोल्डर · last survey {household.last_survey_date ?? "never"}
+          <Link href={formUrl("F1", { household: household.id })} className="card mb-6 flex min-h-16 items-center gap-3 p-4 transition active:scale-[0.99]">
+            <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-700 text-white">
+              <FolderOpen className="h-5 w-5" />
             </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Family folder (F1)</span>
+              <span className="block text-sm text-ink-faint">परिवार फ़ोल्डर · last survey {household.last_survey_date ?? "never"}</span>
+            </span>
+            <ChevronRight className="h-5 w-5 text-ink-faint" aria-hidden />
           </Link>
 
-          <h2 className="mb-2 text-lg font-semibold">People · लोग</h2>
+          <SectionTitle en="People" hi={`लोग · ${household.members.length}`} />
           <ul className="space-y-2">
             {household.members.map((m) => {
               const deceased = m.residence_status === "deceased";
               const forms = deceased ? [] : formsForMember(m, today);
               const weeks = m.is_pregnant ? weeksPregnant(m.lmp_date, today) : null;
+              const days = ageInDays(m.date_of_birth, today);
+              const newborn = days !== null && days <= 42;
               return (
                 <li key={m.id}>
-                  <Link
-                    href={memberUrl(m.id)}
-                    className={`block rounded-xl border border-slate-200 bg-white p-3 shadow-sm ${deceased ? "opacity-60" : ""}`}
-                  >
-                    <span className="flex items-center justify-between">
-                      <span className="font-semibold">{m.name}</span>
-                      <span className="text-sm text-slate-500">
-                        {m.sex ?? "?"}, {describeAge(m.date_of_birth)}
+                  <Link href={memberUrl(m.id)} className={`card flex min-h-16 items-center gap-3 p-3 transition active:scale-[0.99] ${deceased ? "opacity-60" : ""}`}>
+                    <span
+                      aria-hidden
+                      className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl font-bold ${m.is_pregnant ? "bg-pink-100 text-pink-700" : newborn ? "bg-sky-100 text-sky-700" : "bg-canvas text-ink-soft"}`}
+                    >
+                      {newborn ? <Baby className="h-5 w-5" /> : m.name[0]}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{m.name}</span>
+                      <span className="block text-sm text-ink-faint">
+                        {m.sex ?? "?"} · {describeAge(m.date_of_birth)}
+                      </span>
+                      <span className="mt-1 flex flex-wrap gap-1">
+                        {deceased && <Badge>Deceased · मृत</Badge>}
+                        {m.is_pregnant && <Badge tone="pink">Pregnant {weeks ?? "?"} wk</Badge>}
+                        {newborn && <Badge tone="sky">Newborn</Badge>}
+                        {!deceased && <Badge tone="brand">{forms.length} forms</Badge>}
                       </span>
                     </span>
-                    <span className="mt-1 block text-sm text-slate-600">
-                      {deceased
-                        ? "Deceased · मृत"
-                        : `${m.is_pregnant ? `Pregnant ${weeks ?? "?"} weeks · ` : ""}${forms.length} forms apply`}
-                    </span>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-ink-faint" aria-hidden />
                   </Link>
                 </li>
               );

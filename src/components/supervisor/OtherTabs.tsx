@@ -35,7 +35,7 @@ export function HighRiskTab({ data }: { data: SupervisorData }) {
     return [...byPerson.entries()].sort((a, b) => (a[1].level === b[1].level ? b[1].latest.localeCompare(a[1].latest) : a[1].level === "red" ? -1 : 1));
   }, [data]);
 
-  if (!rows.length) return <p className="rounded-xl bg-white p-4 text-slate-600">Nobody flagged as high-risk right now.</p>;
+  if (!rows.length) return <p className="rounded-xl bg-white p-4 text-ink-soft">Nobody flagged as high-risk right now.</p>;
   return (
     <ul className="space-y-2">
       {rows.map(([id, r]) => {
@@ -43,10 +43,10 @@ export function HighRiskTab({ data }: { data: SupervisorData }) {
         const weeks = p.is_pregnant ? weeksPregnant(p.lmp_date, new Date()) : null;
         return (
           <li key={id}>
-            <Link href={memberUrl(id)} className={`block rounded-xl border p-3 ${r.level === "red" ? "border-red-300 bg-red-50" : "border-amber-300 bg-amber-50"}`}>
+            <Link href={memberUrl(id)} className={`block rounded-xl border p-3 ${r.level === "red" ? "border-red-300 bg-red-50" : "border-saffron-400 bg-saffron-50"}`}>
               <span className="flex justify-between gap-2">
                 <span className="font-semibold">{p.name}</span>
-                <span className="text-sm text-slate-600">{weeks !== null ? `pregnant ${weeks} wk` : p.age_years !== null ? `${p.age_years} y` : ""}</span>
+                <span className="text-sm text-ink-soft">{weeks !== null ? `pregnant ${weeks} wk` : p.age_years !== null ? `${p.age_years} y` : ""}</span>
               </span>
               <span className="block text-sm">{r.reasons.join("; ")}</span>
             </Link>
@@ -87,9 +87,9 @@ export function ClaimsTab({ user, data, onChanged }: { user: AppUser; data: Supe
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <button type="button" onClick={() => shift(-1)} className="rounded-lg border border-slate-300 px-3 py-2" aria-label="Previous month">‹</button>
+        <button type="button" onClick={() => shift(-1)} className="rounded-xl border border-line min-h-11 px-3 py-2" aria-label="Previous month">‹</button>
         <p className="font-semibold">{monthLabel(month)}</p>
-        <button type="button" onClick={() => shift(1)} disabled={month >= monthStart(new Date())} className="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-30" aria-label="Next month">›</button>
+        <button type="button" onClick={() => shift(1)} disabled={month >= monthStart(new Date())} className="rounded-xl border border-line min-h-11 px-3 py-2 disabled:opacity-30" aria-label="Next month">›</button>
       </div>
       {error && <p className="mb-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900">{error}</p>}
       {data.ashas.map((asha) => {
@@ -97,20 +97,20 @@ export function ClaimsTab({ user, data, onChanged }: { user: AppUser; data: Supe
         const sum = (st: string) => mine.filter((l) => l.status === st).reduce((s, l) => s + l.amount_inr, 0);
         const pending = mine.filter((l) => l.status === "logged");
         return (
-          <section key={asha.id} className="mb-4 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <section key={asha.id} className="mb-4 card p-3 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <p className="font-semibold">{asha.name}</p>
               <p className="text-sm">
-                <span className="font-semibold text-teal-800">₹{sum("verified")}</span> verified · ₹{sum("logged")} to check
+                <span className="font-semibold text-brand-800">₹{sum("verified")}</span> verified · ₹{sum("logged")} to check
                 {sum("rejected") ? ` · ₹${sum("rejected")} rejected` : ""}
               </p>
             </div>
             {pending.length > 1 && (
-              <button type="button" disabled={!!busy} onClick={() => act(pending.map((p) => p.id), "verified")} className="mt-2 rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              <button type="button" disabled={!!busy} onClick={() => act(pending.map((p) => p.id), "verified")} className="mt-2 rounded-xl bg-brand-700 min-h-11 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
                 Verify all {pending.length}
               </button>
             )}
-            {mine.length === 0 && <p className="mt-2 text-sm text-slate-600">No activities logged this month.</p>}
+            {mine.length === 0 && <p className="mt-2 text-sm text-ink-soft">No activities logged this month.</p>}
             <ul className="mt-2 divide-y divide-slate-100">
               {mine.map((l) => {
                 const sub = l.submission_id ? subsById.get(l.submission_id) : undefined;
@@ -119,7 +119,7 @@ export function ClaimsTab({ user, data, onChanged }: { user: AppUser; data: Supe
                   <li key={l.id} className="flex items-center justify-between gap-2 py-2 text-sm">
                     <span className="min-w-0">
                       <span className="block font-medium">{l.description}</span>
-                      <span className="block text-xs text-slate-500">
+                      <span className="block text-xs text-ink-faint">
                         {RATE_HI[l.activity_code] ?? ""}
                         {who ? ` · ${who}` : ""} · {new Date(l.created_at).toLocaleDateString("en-IN")}
                         {sub && sub.status !== "verified" ? ` · form ${sub.status}` : ""}
@@ -129,7 +129,7 @@ export function ClaimsTab({ user, data, onChanged }: { user: AppUser; data: Supe
                       <span className="font-semibold">₹{l.amount_inr}</span>
                       {l.status === "logged" ? (
                         <>
-                          <button type="button" disabled={!!busy} onClick={() => act([l.id], "verified")} className="rounded-md bg-teal-700 px-2 py-1 text-xs font-semibold text-white" aria-label="Verify">✓</button>
+                          <button type="button" disabled={!!busy} onClick={() => act([l.id], "verified")} className="rounded-md bg-brand-700 px-2 py-1 text-xs font-semibold text-white" aria-label="Verify">✓</button>
                           <button
                             type="button"
                             disabled={!!busy}
@@ -144,7 +144,7 @@ export function ClaimsTab({ user, data, onChanged }: { user: AppUser; data: Supe
                           </button>
                         </>
                       ) : (
-                        <span className={`rounded-full px-2 py-0.5 text-xs ${l.status === "verified" ? "bg-teal-100 text-teal-900" : "bg-red-100 text-red-800"}`}>{l.status}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-xs ${l.status === "verified" ? "bg-brand-100 text-brand-900" : "bg-red-100 text-red-800"}`}>{l.status}</span>
                       )}
                     </span>
                   </li>
@@ -187,10 +187,10 @@ export function ExportTab({ data, villageName }: { data: SupervisorData; village
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="card p-4 shadow-sm">
       <label className="block">
         <span className="text-sm font-medium">Form</span>
-        <select value={code} onChange={(e) => setCode(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3">
+        <select value={code} onChange={(e) => setCode(e.target.value)} className="mt-1 w-full rounded-xl border border-line px-3 py-3">
           {FORMS.map((f) => (
             <option key={f.code} value={f.code}>
               {f.code} · {f.title.en}
@@ -200,13 +200,13 @@ export function ExportTab({ data, villageName }: { data: SupervisorData; village
       </label>
       <label className="mt-3 block">
         <span className="text-sm font-medium">Month</span>
-        <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3" />
+        <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="mt-1 w-full rounded-xl border border-line px-3 py-3" />
       </label>
-      <p className="mt-3 text-sm text-slate-600">{subs.length} submissions.</p>
-      <button type="button" onClick={download} disabled={!subs.length} className="mt-3 w-full rounded-xl bg-teal-700 py-3 font-semibold text-white disabled:opacity-40">
+      <p className="mt-3 text-sm text-ink-soft">{subs.length} submissions.</p>
+      <button type="button" onClick={download} disabled={!subs.length} className="mt-3 w-full rounded-xl bg-brand-700 py-3 font-semibold text-white disabled:opacity-40">
         ⬇ Download spreadsheet (CSV)
       </button>
-      <p className="mt-2 text-xs text-slate-500">One row per submission, one column per form field, ready to copy into RCH, NCD or other portals.</p>
+      <p className="mt-2 text-xs text-ink-faint">One row per submission, one column per form field, ready to copy into RCH, NCD or other portals.</p>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import type { FieldDef, FormContext, Values } from "@/forms/types";
 import { localDateISO } from "@/lib/age";
+import { Check } from "lucide-react";
 
 interface Props {
   field: FieldDef;
@@ -16,23 +17,23 @@ interface Props {
   idPrefix?: string;
 }
 
-const base = "w-full rounded-lg border bg-white px-3 py-3 text-base";
+const base = "w-full min-h-12 rounded-xl border bg-white px-3.5 py-3 text-base text-ink shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100";
 
 export function FieldLabel({ field, htmlFor }: { field: FieldDef; htmlFor?: string }) {
   return (
     <label htmlFor={htmlFor} className="mb-1.5 block">
-      <span className="block font-medium leading-snug">
+      <span className="block font-semibold leading-snug text-ink">
         {field.label.en}
         {field.required && <span className="text-red-700"> *</span>}
       </span>
-      <span className="block text-sm leading-snug text-slate-600">{field.label.hi}</span>
+      <span className="block text-sm leading-snug text-ink-faint">{field.label.hi}</span>
     </label>
   );
 }
 
 export function FieldInput({ field, value, onChange, values, ctx, invalid, idPrefix = "" }: Props) {
   const id = `${idPrefix}${field.id}`;
-  const border = invalid ? "border-red-500 ring-1 ring-red-500" : "border-slate-300";
+  const border = invalid ? "border-red-500 ring-2 ring-red-200" : "border-line";
 
   switch (field.type) {
     case "text":
@@ -62,7 +63,7 @@ export function FieldInput({ field, value, onChange, values, ctx, invalid, idPre
               if (typeof value === "string" && value !== "") onChange(Number(value));
             }}
           />
-          {field.unit && <span className="shrink-0 text-slate-600">{field.unit}</span>}
+          {field.unit && <span className="shrink-0 rounded-lg bg-canvas px-2.5 py-1 text-sm font-medium text-ink-soft">{field.unit}</span>}
         </div>
       );
 
@@ -86,7 +87,7 @@ export function FieldInput({ field, value, onChange, values, ctx, invalid, idPre
         ...(field.type === "yesno_na" ? [{ v: "na", en: "N/A", hi: "लागू नहीं" }] : []),
       ];
       return (
-        <div id={id} role="radiogroup" aria-label={field.label.en} className={`flex gap-2 rounded-lg ${invalid ? "ring-1 ring-red-500" : ""}`}>
+        <div id={id} role="radiogroup" aria-label={field.label.en} className={`flex gap-2 rounded-xl ${invalid ? "ring-1 ring-red-500" : ""}`}>
           {choices.map((c) => {
             const on = value === c.v;
             return (
@@ -96,14 +97,15 @@ export function FieldInput({ field, value, onChange, values, ctx, invalid, idPre
                 role="radio"
                 aria-checked={on}
                 onClick={() => onChange(on ? undefined : c.v)}
-                className={`flex-1 rounded-lg border px-3 py-3 font-medium ${
+                className={`inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 font-semibold transition active:scale-[0.98] ${
                   on
                     ? c.v === "yes"
-                      ? "border-teal-700 bg-teal-700 text-white"
-                      : "border-slate-700 bg-slate-700 text-white"
-                    : "border-slate-300 bg-white"
+                      ? "border-brand-700 bg-brand-700 text-white shadow-sm"
+                      : "border-ink bg-ink text-white shadow-sm"
+                    : "border-line bg-white text-ink hover:bg-canvas"
                 }`}
               >
+                {on && <Check className="h-4 w-4" aria-hidden strokeWidth={3} />}
                 {c.en} · {c.hi}
               </button>
             );
@@ -126,10 +128,15 @@ export function FieldInput({ field, value, onChange, values, ctx, invalid, idPre
                   role="radio"
                   aria-checked={on}
                   onClick={() => onChange(on ? undefined : o.value)}
-                  className={`rounded-lg border px-3 py-2.5 text-left ${on ? "border-teal-700 bg-teal-50 ring-1 ring-teal-700" : "border-slate-300 bg-white"}`}
+                  className={`flex min-h-12 items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition ${on ? "border-brand-600 bg-brand-50 ring-2 ring-brand-500" : "border-line bg-white hover:bg-canvas"}`}
                 >
-                  <span className="block font-medium">{o.label.en}</span>
-                  <span className="block text-sm text-slate-600">{o.label.hi}</span>
+                  <span aria-hidden className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${on ? "border-brand-700 bg-brand-700" : "border-slate-300"}`}>
+                    {on && <span className="h-2 w-2 rounded-full bg-white" />}
+                  </span>
+                  <span>
+                    <span className="block font-semibold">{o.label.en}</span>
+                    <span className="block text-sm text-ink-faint">{o.label.hi}</span>
+                  </span>
                 </button>
               );
             })}
@@ -166,8 +173,9 @@ export function FieldInput({ field, value, onChange, values, ctx, invalid, idPre
                   else if (!on) next = next.filter((s) => s !== "none");
                   onChange(next.length ? next : undefined);
                 }}
-                className={`rounded-full border px-3 py-2 text-left text-sm ${on ? "border-teal-700 bg-teal-700 text-white" : "border-slate-300 bg-white"}`}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-2 text-left text-sm font-medium transition ${on ? "border-brand-700 bg-brand-700 text-white" : "border-line bg-white hover:bg-canvas"}`}
               >
+                {on && <Check className="h-4 w-4 shrink-0" aria-hidden strokeWidth={3} />}
                 {o.label.en} · {o.label.hi}
               </button>
             );
@@ -179,7 +187,7 @@ export function FieldInput({ field, value, onChange, values, ctx, invalid, idPre
     case "computed": {
       const result = field.compute?.(values, ctx);
       return (
-        <p id={id} className="rounded-lg bg-slate-100 px-3 py-3 font-semibold">
+        <p id={id} className="rounded-xl bg-canvas px-3.5 py-3 font-bold text-brand-800">
           {result === null || result === undefined ? "—" : String(result)}
         </p>
       );

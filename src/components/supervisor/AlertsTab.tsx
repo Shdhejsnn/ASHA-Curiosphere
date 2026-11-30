@@ -77,7 +77,7 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
   return (
     <div>
       {error && <p className="mb-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900">{error}</p>}
-      {open.length === 0 && <p className="rounded-xl bg-white p-4 text-slate-600">No open alerts. · कोई खुला अलर्ट नहीं।</p>}
+      {open.length === 0 && <p className="rounded-xl bg-white p-4 text-ink-soft">No open alerts. · कोई खुला अलर्ट नहीं।</p>}
       <ul className="space-y-3">
         {open.map((a) => {
           const person = a.member_id ? data.people.get(a.member_id) : undefined;
@@ -85,10 +85,10 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
           const escalated = isEscalated(a, now);
           const red = a.level === "red";
           return (
-            <li key={a.id} className={`rounded-xl border p-3 shadow-sm ${red ? "border-red-300 bg-red-50" : "border-amber-300 bg-amber-50"}`}>
+            <li key={a.id} className={`rounded-xl border p-3 shadow-sm ${red ? "border-red-300 bg-red-50" : "border-saffron-400 bg-saffron-50"}`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className={`text-xs font-bold uppercase tracking-wide ${red ? "text-red-800" : "text-amber-900"}`}>
+                  <p className={`text-xs font-bold uppercase tracking-wide ${red ? "text-red-800" : "text-saffron-700"}`}>
                     {red ? "Danger" : "High risk"}
                     {escalated && " · escalated to MO"}
                     {a.status === "acknowledged" && " · acknowledged"}
@@ -102,14 +102,14 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
                       "—"
                     )}
                   </p>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-ink-soft">
                     {ashaName(a.asha_id)} · {timeAgo(a.created_at, now)} · {a.form_code ?? ""}
                   </p>
                 </div>
                 {red && (
                   <span
                     className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${
-                      a.referral_decision ? "bg-white text-slate-800" : "bg-red-700 text-white"
+                      a.referral_decision ? "bg-white text-ink" : "bg-red-700 text-white"
                     }`}
                   >
                     {a.referral_decision ? DECISION[a.referral_decision] ?? a.referral_decision : "No referral yet"}
@@ -120,8 +120,8 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
                 {(reasons ?? [{ id: "x", reason: { en: a.reason, hi: "" }, action: { en: "", hi: "" } }]).map((h) => (
                   <li key={h.id + h.reason.en}>
                     <span className="font-medium">{h.reason.en}</span>
-                    {h.reason.hi && <span className="text-slate-600"> · {h.reason.hi}</span>}
-                    {h.action.en && <span className="block text-slate-700">→ {h.action.en}</span>}
+                    {h.reason.hi && <span className="text-ink-soft"> · {h.reason.hi}</span>}
+                    {h.action.en && <span className="block text-ink-soft">→ {h.action.en}</span>}
                   </li>
                 ))}
               </ul>
@@ -134,17 +134,17 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
                     type="button"
                     disabled={busy === a.id}
                     onClick={() => act(a.id, () => acknowledgeAlert(a.id, user.id))}
-                    className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    className="rounded-xl bg-slate-900 min-h-11 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
                   >
                     Acknowledge
                   </button>
                 )}
                 {ashaPhone(a.asha_id) && (
-                  <a href={`tel:${ashaPhone(a.asha_id)}`} className="rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm">
+                  <a href={`tel:${ashaPhone(a.asha_id)}`} className="rounded-xl border border-slate-400 bg-white min-h-11 px-3 py-2 text-sm">
                     📞 Call ASHA
                   </a>
                 )}
-                <button type="button" onClick={() => setClosing(closing === a.id ? null : a.id)} className="rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm">
+                <button type="button" onClick={() => setClosing(closing === a.id ? null : a.id)} className="rounded-xl border border-slate-400 bg-white min-h-11 px-3 py-2 text-sm">
                   Record outcome
                 </button>
               </div>
@@ -156,10 +156,10 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
                       type="button"
                       disabled={busy === a.id}
                       onClick={() => act(a.id, () => closeAlert(a.id, user.id, value)).then(() => setClosing(null))}
-                      className="rounded-lg border border-slate-300 bg-white px-2 py-2 text-left text-sm disabled:opacity-50"
+                      className="rounded-xl border border-line bg-white px-2 py-2 text-left text-sm disabled:opacity-50"
                     >
                       {en}
-                      <span className="block text-xs text-slate-500">{hi}</span>
+                      <span className="block text-xs text-ink-faint">{hi}</span>
                     </button>
                   ))}
                 </div>
@@ -171,13 +171,13 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
 
       {closed.length > 0 && (
         <div className="mt-6">
-          <button type="button" onClick={() => setShowClosed((v) => !v)} className="text-sm font-medium text-teal-800 underline">
+          <button type="button" onClick={() => setShowClosed((v) => !v)} className="text-sm font-medium text-brand-800 underline">
             {showClosed ? "Hide" : "Show"} {closed.length} closed
           </button>
           {showClosed && (
-            <ul className="mt-2 space-y-1 text-sm text-slate-700">
+            <ul className="mt-2 space-y-1 text-sm text-ink-soft">
               {closed.map((a) => (
-                <li key={a.id} className="rounded-lg bg-white p-2">
+                <li key={a.id} className="rounded-xl bg-white p-2">
                   {(a.member_id && data.people.get(a.member_id)?.name) || "—"} · {a.reason} · outcome: {a.outcome ?? "—"}
                 </li>
               ))}

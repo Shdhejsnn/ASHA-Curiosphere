@@ -15,7 +15,7 @@ export interface OfflineResult {
 
 const NEGATIONS = new Set(["नहीं", "नही", "ना", "नहि", "न", "नो", "no", "nahi", "नहीँ"].map(normaliseHindi));
 const YES_WORDS = new Set(["हाँ", "हां", "हा", "जी", "हम्म", "यस", "yes", "haan", "हान", "जी हाँ", "बिल्कुल", "सही"].map(normaliseHindi));
-const BY_WORDS = new Set(["बाई", "बाय", "by", "बटा", "/"].map(normaliseHindi));
+const BY_WORDS = new Set(["बाई", "बाय", "बा", "by", "बटा", "/"].map(normaliseHindi));
 const KILO = new Set(["किलो", "किलोग्राम", "kg", "केजी"].map(normaliseHindi));
 const GRAM = new Set(["ग्राम", "gram", "ग्राम्स"].map(normaliseHindi));
 

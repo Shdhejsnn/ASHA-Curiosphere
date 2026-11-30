@@ -1,18 +1,131 @@
 @import "tailwindcss";
 
-:root {
-  --background: #f8faf9;
-  --foreground: #14201d;
+/*
+  ASHA Awaaz design tokens.
+  - Brand: deep teal (care, trust). Accent: saffron (warmth, attention).
+  - Voice: indigo -> violet gradient, used only for speaking features, so the
+    microphone is always recognisable.
+  - Status always comes with an icon and words, never colour alone.
+  - Text colours meet WCAG AA on their backgrounds (field use in sunlight).
+*/
+@theme {
+  --font-sans: var(--font-noto-sans), var(--font-noto-devanagari), system-ui, sans-serif;
+
+  --color-brand-50: #effcf8;
+  --color-brand-100: #d7f5ec;
+  --color-brand-200: #aeeadb;
+  --color-brand-500: #14a38b;
+  --color-brand-600: #0e8a76;
+  --color-brand-700: #0b6f60;
+  --color-brand-800: #0a594e;
+  --color-brand-900: #083f39;
+
+  --color-saffron-50: #fff8eb;
+  --color-saffron-100: #ffedc7;
+  --color-saffron-400: #f7b23b;
+  --color-saffron-500: #ee9612;
+  --color-saffron-700: #a95a06;
+
+  --color-voice-500: #6366f1;
+  --color-voice-600: #5b4ce6;
+  --color-voice-700: #4c38c9;
+
+  --color-ink: #0f1b2d;
+  --color-ink-soft: #46546a;
+  --color-ink-faint: #6b7789;
+  --color-canvas: #f4f6f8;
+  --color-line: #e3e8ee;
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(15 27 45 / 0.04), 0 6px 20px -6px rgb(15 27 45 / 0.08);
+  --shadow-float: 0 10px 30px -8px rgb(15 27 45 / 0.25);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-noto-sans), var(--font-noto-devanagari), system-ui, sans-serif;
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-canvas);
+  color: var(--color-ink);
   font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+/* One clear focus ring for keyboard and switch users. */
+:focus-visible {
+  outline: 3px solid var(--color-voice-500);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+@layer components {
+  .card {
+    background: white;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+  .bg-voice {
+    background-image: linear-gradient(135deg, var(--color-voice-500), #8b5cf6);
+  }
+  .bg-hero {
+    background-image: radial-gradient(120% 140% at 0% 0%, #12a089 0%, var(--color-brand-700) 45%, var(--color-brand-900) 100%);
+  }
+  .pb-safe {
+    padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+  }
+}
+
+/* Pulsing ring around the mic while it listens (off for reduced motion). */
+@keyframes voice-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+.voice-ring::before,
+.voice-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: voice-ring 1.6s ease-out infinite;
+  z-index: -1;
+}
+.voice-ring::after {
+  animation-delay: 0.8s;
+}
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #e8edf2;
+  border-radius: 0.75rem;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-ring::before,
+  .voice-ring::after,
+  .skeleton::after {
+    animation: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

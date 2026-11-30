@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { CloudOff, CloudUpload, TriangleAlert } from "lucide-react";
 import { flushOutbox, onOutboxChange, pendingOps } from "@/offline/outbox";
 
-/** Network and outbox status for the ASHA: offline, sending, or all saved. */
+/** Network and outbox status: shown only when something needs her attention. */
 export function SyncStatus() {
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
@@ -29,30 +30,32 @@ export function SyncStatus() {
     };
   }, []);
 
+  const base = "mb-4 flex w-full items-center gap-3 rounded-2xl p-3 text-left text-sm";
   if (!online)
     return (
-      <Link href="/offline" className="mb-4 block rounded-xl border border-slate-400 bg-slate-800 p-3 text-sm text-white">
-        <span className="font-semibold">📴 No network: working offline · नेटवर्क नहीं, ऑफ़लाइन काम</span>
-        <span className="block">
-          {pending ? `${pending} saves waiting to send · ${pending} सेव भेजने बाकी` : "Forms you fill are saved on the phone. · भरे फ़ॉर्म फ़ोन में सेव होंगे।"}
+      <Link href="/offline" className={`${base} bg-ink text-white`}>
+        <CloudOff className="h-5 w-5 shrink-0" aria-hidden />
+        <span>
+          <span className="block font-semibold">No network: working offline · नेटवर्क नहीं, ऑफ़लाइन काम</span>
+          <span className="block text-white/80">
+            {pending ? `${pending} saves waiting to send · ${pending} सेव भेजने बाकी` : "Forms you fill are saved on the phone. · फ़ॉर्म फ़ोन में सेव होंगे।"}
+          </span>
         </span>
       </Link>
     );
   if (failed)
     return (
-      <Link href="/offline" className="mb-4 block rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+      <Link href="/offline" className={`${base} border border-red-200 bg-red-50 text-red-900`}>
+        <TriangleAlert className="h-5 w-5 shrink-0" aria-hidden />
         {failed} saves could not be sent. Tap to see why. · कुछ सेव नहीं भेजे जा सके।
       </Link>
     );
   if (pending)
     return (
-      <button type="button" onClick={() => void flushOutbox()} className="mb-4 block w-full rounded-xl border border-amber-300 bg-amber-50 p-3 text-left text-sm text-amber-950">
+      <button type="button" onClick={() => void flushOutbox()} className={`${base} border border-saffron-100 bg-saffron-50 text-saffron-700`}>
+        <CloudUpload className="h-5 w-5 shrink-0" aria-hidden />
         Sending {pending} saves… · {pending} सेव भेजे जा रहे हैं… (tap to retry)
       </button>
     );
-  return (
-    <Link href="/offline" className="mb-4 block text-right text-xs text-slate-500 underline">
-      ✓ All saved · Offline settings
-    </Link>
-  );
+  return <p className="sr-only">All saved</p>;
 }

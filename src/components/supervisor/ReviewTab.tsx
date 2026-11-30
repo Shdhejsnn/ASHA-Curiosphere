@@ -46,10 +46,10 @@ export function ReviewTab({ user, data, onChanged }: { user: AppUser; data: Supe
 
   return (
     <div>
-      <p className="mb-3 text-sm text-slate-600">
+      <p className="mb-3 text-sm text-ink-soft">
         {pending.length} {pending.length === 1 ? "form" : "forms"} to check{forms ? ` (${forms.join(", ")})` : ""}.
       </p>
-      {pending.length === 0 && <p className="rounded-xl bg-white p-4 text-slate-600">Nothing waiting. · कुछ बाकी नहीं।</p>}
+      {pending.length === 0 && <p className="rounded-xl bg-white p-4 text-ink-soft">Nothing waiting. · कुछ बाकी नहीं।</p>}
       <ul className="space-y-2">
         {pending.map((s) => {
           const form = getForm(s.form_code);
@@ -58,21 +58,21 @@ export function ReviewTab({ user, data, onChanged }: { user: AppUser; data: Supe
           const meta = (s.field_meta ?? {}) as Record<string, Meta>;
           const voiceCount = Object.values(meta).filter((m) => m.source === "voice" || m.source === "confirmed").length;
           return (
-            <li key={s.id} className="rounded-xl border border-slate-200 bg-white shadow-sm">
+            <li key={s.id} className="card">
               <button type="button" onClick={() => { setOpenId(isOpen ? null : s.id); setNote(""); setError(null); }} className="w-full p-3 text-left" aria-expanded={isOpen}>
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-semibold">{personName(s.member_id)}</span>
                   {s.risk_level && s.risk_level !== "green" && (
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.risk_level === "red" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-900"}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.risk_level === "red" ? "bg-red-100 text-red-800" : "bg-saffron-100 text-saffron-700"}`}>
                       {s.risk_level === "red" ? "Danger" : "High risk"}
                     </span>
                   )}
                 </span>
-                <span className="block text-sm text-slate-600">
+                <span className="block text-sm text-ink-soft">
                   {form?.title.en ?? s.form_code}
                   {s.visit_label ? ` · ${form?.visits?.find((v) => v.value === s.visit_label)?.label.en ?? s.visit_label}` : ""}
                 </span>
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-ink-faint">
                   {ashaName(s.asha_id)} · {s.submitted_at ? timeAgo(s.submitted_at) : ""}
                   {voiceCount ? ` · ${voiceCount} fields by voice` : ""}
                 </span>
@@ -87,7 +87,7 @@ export function ReviewTab({ user, data, onChanged }: { user: AppUser; data: Supe
                           const m = meta[r.id];
                           return (
                             <div key={r.id} className="flex justify-between gap-3 border-b border-slate-50 py-1">
-                              <dt className="text-slate-600">{r.label.en}</dt>
+                              <dt className="text-ink-soft">{r.label.en}</dt>
                               <dd className="text-right font-medium">
                                 {r.value}
                                 {m?.source === "voice" && <span className="block text-xs font-normal text-emerald-700">🎤 voice{m.evidence ? `: “${m.evidence}”` : ""}</span>}
@@ -102,19 +102,19 @@ export function ReviewTab({ user, data, onChanged }: { user: AppUser; data: Supe
                   {s.transcript && (
                     <details className="mb-3 text-sm">
                       <summary className="cursor-pointer font-medium">What the ASHA said</summary>
-                      <p className="mt-1 whitespace-pre-wrap rounded-lg bg-slate-50 p-2">“{s.transcript}”</p>
+                      <p className="mt-1 whitespace-pre-wrap rounded-xl bg-canvas p-2">“{s.transcript}”</p>
                     </details>
                   )}
                   <label className="block text-sm">
                     <span className="font-medium">Note to the ASHA (needed to return)</span>
-                    <input value={note} onChange={(e) => setNote(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                    <input value={note} onChange={(e) => setNote(e.target.value)} className="mt-1 w-full rounded-xl border border-line min-h-11 px-3 py-2" />
                   </label>
                   {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
                   <div className="mt-3 flex gap-2">
-                    <button type="button" disabled={busy} onClick={() => decide(s.id, "verified")} className="flex-1 rounded-lg bg-teal-700 py-2.5 font-semibold text-white disabled:opacity-50">
+                    <button type="button" disabled={busy} onClick={() => decide(s.id, "verified")} className="flex-1 rounded-xl bg-brand-700 py-2.5 font-semibold text-white disabled:opacity-50">
                       ✓ Verify
                     </button>
-                    <button type="button" disabled={busy} onClick={() => decide(s.id, "returned")} className="flex-1 rounded-lg border border-amber-600 bg-amber-50 py-2.5 font-semibold text-amber-900 disabled:opacity-50">
+                    <button type="button" disabled={busy} onClick={() => decide(s.id, "returned")} className="flex-1 rounded-xl border border-amber-600 bg-saffron-50 py-2.5 font-semibold text-saffron-700 disabled:opacity-50">
                       ↩ Return
                     </button>
                   </div>
@@ -126,15 +126,15 @@ export function ReviewTab({ user, data, onChanged }: { user: AppUser; data: Supe
       </ul>
       {done.length > 0 && (
         <div className="mt-6">
-          <button type="button" onClick={() => setShowDone((v) => !v)} className="text-sm font-medium text-teal-800 underline">
+          <button type="button" onClick={() => setShowDone((v) => !v)} className="text-sm font-medium text-brand-800 underline">
             {showDone ? "Hide" : "Show"} recently checked ({done.length})
           </button>
           {showDone && (
             <ul className="mt-2 space-y-1 text-sm">
               {done.map((s) => (
-                <li key={s.id} className="rounded-lg bg-white p-2">
+                <li key={s.id} className="rounded-xl bg-white p-2">
                   {personName(s.member_id)} · {getForm(s.form_code)?.title.en} ·{" "}
-                  <span className={s.status === "verified" ? "text-teal-800" : "text-amber-800"}>{s.status}</span>
+                  <span className={s.status === "verified" ? "text-brand-800" : "text-saffron-700"}>{s.status}</span>
                   {s.review_note ? ` · “${s.review_note}”` : ""}
                 </li>
               ))}

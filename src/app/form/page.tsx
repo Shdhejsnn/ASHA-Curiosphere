@@ -1,5 +1,8 @@
 "use client";
 
+import { CircleAlert, CircleCheck, FileText, Loader2, Send } from "lucide-react";
+import { ListSkeleton, Notice } from "@/components/ui";
+
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { loadSession } from "@/lib/session";
@@ -157,6 +160,8 @@ function FormPageContent() {
   const labelFor = (id: string) => fieldById.get(id)?.label.en ?? id;
   const back = memberId ? memberUrl(memberId) : householdId ? householdUrl(householdId) : "/home";
   const needsVisit = !!form.visits && !visit;
+  const requiredVisible = loaded ? form.sections.flatMap((s) => s.fields).filter((f) => f.required && visibleIds.has(f.id)) : [];
+  const filledCount = { total: requiredVisible.length, done: Math.max(0, requiredVisible.length - missing.length) };
 
   async function onSubmit() {
     if (!form || !user) return;
@@ -195,13 +200,13 @@ function FormPageContent() {
   const subject = member?.name ?? (household ? `${household.household_no}. ${household.head_name}` : form.subject === "household" ? "New household" : user?.name);
 
   return (
-    <main className="mx-auto min-h-screen max-w-md px-4 pb-32">
+    <main className="mx-auto min-h-screen max-w-md px-4 pb-44">
       <PageHeader back={back} title={form.title.en} subtitle={`${form.title.hi}${subject ? ` · ${subject}` : ""}`} />
 
       {form.visits && (
         <div className="mb-4">
-          <p className="mb-1.5 font-medium">Visit · भ्रमण</p>
-          <div className="flex flex-wrap gap-2">
+          <p className="mb-2 text-sm font-bold text-ink-soft">Which visit? · कौन-सा भ्रमण</p>
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
             {form.visits.map((v) => {
               const on = visit === v.value;
               const done = doneVisits.includes(v.value);
@@ -210,15 +215,16 @@ function FormPageContent() {
                   key={v.value}
                   type="button"
                   onClick={() => setVisit(v.value)}
-                  className={`rounded-full border px-3 py-2 text-sm ${on ? "border-teal-700 bg-teal-700 text-white" : "border-slate-300 bg-white"}`}
+                  aria-pressed={on}
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-4 text-sm font-semibold transition ${on ? "border-brand-700 bg-brand-700 text-white shadow-sm" : done ? "border-brand-200 bg-brand-50 text-brand-800" : "border-line bg-white text-ink"}`}
                 >
+                  {done && <CircleCheck className="h-4 w-4" aria-label="done" />}
                   {v.label.en}
-                  {done ? " ✓" : ""}
                 </button>
               );
             })}
           </div>
-          {needsVisit && <p className="mt-2 text-sm text-red-700">Choose which visit this is. · कौन-सा भ्रमण है, चुनें।</p>}
+          {needsVisit && <p className="mt-2 text-sm font-medium text-saffron-700">Choose which visit this is. · कौन-सा भ्रमण है, चुनें।</p>}
         </div>
       )}
 
@@ -239,7 +245,10 @@ function FormPageContent() {
       )}
 
       {showErrors && (missing.length > 0 || badRange.length > 0 || unsure.length > 0) && voice.state.phase !== "recording" && (
-        <div role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+        <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+          <p className="mb-1 flex items-center gap-1.5 font-bold">
+            <CircleAlert className="h-4 w-4" aria-hidden /> Before you submit · जमा करने से पहले
+          </p>
           {missing.length > 0 && (
             <p>
               <span className="font-semibold">Still empty · अभी खाली:</span> {missing.map((m) => m.label.en).join(", ")}
@@ -259,8 +268,12 @@ function FormPageContent() {
         </div>
       )}
 
-      {error && <p className="mb-4 rounded-xl border border-red-300 bg-red-50 p-3 text-red-900">{error}</p>}
-      {!loaded && !error && <p className="text-slate-500">Loading…</p>}
+      {error && (
+        <Notice tone="danger" icon={<CircleAlert className="h-5 w-5" />} className="mb-4">
+          {error}
+        </Notice>
+      )}
+      {!loaded && !error && <ListSkeleton rows={4} />}
 
       {loaded && !needsVisit && (
         <FormRenderer
@@ -275,7 +288,8 @@ function FormPageContent() {
         />
       )}
 
-      <p className="mt-6 text-xs text-slate-500">
+      <p className="mt-6 flex items-center gap-1.5 text-xs text-ink-faint">
+        <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden />
         Official format:{" "}
         {form.source.url ? (
           <a className="underline" href={form.source.url} target="_blank" rel="noreferrer">
@@ -286,8 +300,18 @@ function FormPageContent() {
         )}
       </p>
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/95 p-3 backdrop-blur">
-        <div className="mx-auto flex max-w-md gap-3">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 pt-3 pb-safe backdrop-blur-md">
+        {loaded && !needsVisit && filledCount.total > 0 && (
+          <div className="mx-auto mb-2 flex max-w-md items-center gap-2 text-xs font-semibold text-ink-soft">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
+              <div className="h-full rounded-full bg-brand-500 transition-[width] duration-500" style={{ width: `${Math.round((filledCount.done / filledCount.total) * 100)}%` }} />
+            </div>
+            <span>
+              {filledCount.done}/{filledCount.total} required
+            </span>
+          </div>
+        )}
+        <div className="mx-auto flex max-w-md items-center gap-3">
           {loaded && !needsVisit && (
             <MicButton state={voice.state} onStart={() => void voice.start()} onStop={() => void voice.stop()} />
           )}
@@ -295,8 +319,9 @@ function FormPageContent() {
             type="button"
             onClick={onSubmit}
             disabled={!loaded || saving || needsVisit || voice.state.phase === "recording" || voice.state.phase === "processing"}
-            className="flex-1 rounded-xl bg-teal-700 py-4 text-lg font-semibold text-white disabled:opacity-40"
+            className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 self-start rounded-2xl bg-brand-700 text-lg font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-40"
           >
+            {saving ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Send className="h-5 w-5" aria-hidden />}
             {saving ? "Submitting…" : "Submit · जमा करें"}
           </button>
         </div>

@@ -22,6 +22,13 @@ const man = { id: "eval", name: "Ramesh Yadav", sex: "M", date_of_birth: "1971-0
 // expect: exact values, or { includes: [...] } for multi-select fields.
 const SYNTHETIC = [
   {
+    // The stage demo: a red alert (BP 160/110 with headache and blurred vision).
+    id: "demo-red",
+    form: "F6", visit: "anc-2", member: pregnant,
+    say: "सुनीता का बीपी एक सौ साठ बाई एक सौ दस है। एचबी साढ़े आठ है। दो दिन से तेज़ सिर दर्द है और धुंधला दिख रहा है। पैरों में सूजन है। आयरन की तीस गोलियाँ दीं। बच्चे की हलचल ठीक है।",
+    expect: { bp_systolic: 160, bp_diastolic: 110, hb: 8.5, ifa_tablets: 30, fetal_movements: "normal", high_risk_signs: { includes: ["high_bp"] } },
+  },
+  {
     id: "anc-bp",
     form: "F6", visit: "anc-2", member: pregnant,
     say: "Sunita ka BP ek sau pachaas by sau hai. Hb saadhe nau hai. Pairon mein soojan hai, kal se sar dard bhi hai. Iron ki tees goliyan di. Bachche ki halchal theek hai.",

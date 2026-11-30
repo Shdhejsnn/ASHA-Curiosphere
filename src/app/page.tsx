@@ -6,6 +6,8 @@ import { supabase, MISSING_TABLE_CODES } from "@/lib/supabase";
 import { loadSession, saveSession } from "@/lib/session";
 import { ROLE_LABELS, type AppUser } from "@/lib/types";
 import { SetupNotice } from "@/components/SetupNotice";
+import { ChevronRight, Mic, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Button, Notice, Skeleton } from "@/components/ui";
 
 type LoadState =
   | { kind: "loading" }
@@ -24,8 +26,9 @@ export default function LoginPage() {
   const [checking, setChecking] = useState(false);
 
   useEffect(() => {
-    if (loadSession()) {
-      router.replace("/home");
+    const existing = loadSession();
+    if (existing) {
+      router.replace(existing.role === "asha" ? "/home" : "/supervisor");
       return;
     }
     (async () => {
@@ -73,93 +76,135 @@ export default function LoginPage() {
     router.push("/home");
   }
 
+  const initials = (name: string) =>
+    name
+      .replace(/^Dr\.?\s*/i, "")
+      .split(" ")
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join("");
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col px-4 py-8">
-      <header className="mb-8 text-center">
-        <div className="mx-auto mb-3 h-16 w-16 rounded-2xl bg-teal-700 p-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.svg" alt="" className="h-full w-full" />
-        </div>
-        <h1 className="text-3xl font-bold text-teal-800">ASHA Awaaz</h1>
-        <p className="mt-1 text-sm text-slate-600">बोलिए, फ़ॉर्म अपने आप भरेगा · Speak, the form fills itself</p>
-      </header>
-
-      {state.kind === "loading" && <p className="text-center text-slate-500">Loading…</p>}
-      {state.kind === "no-tables" && <SetupNotice detail={state.detail} />}
-      {state.kind === "error" && (
-        <p className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">
-          Could not reach the database: {state.message}
-        </p>
-      )}
-
-      {state.kind === "ready" && !selected && (
-        <section>
-          <h2 className="mb-3 text-lg font-semibold">Who is using the app? · कौन लॉग इन कर रहा है?</h2>
-          <ul className="space-y-3">
-            {state.users.map((u) => (
-              <li key={u.id}>
-                <button
-                  onClick={() => setSelected(u)}
-                  className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm active:bg-teal-50"
-                >
-                  <span>
-                    <span className="block text-lg font-semibold">{u.name}</span>
-                    <span className="text-sm text-slate-600">
-                      {ROLE_LABELS[u.role].en} · {ROLE_LABELS[u.role].hi}
-                    </span>
-                  </span>
-                  <span aria-hidden className="text-2xl text-teal-700">›</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-6 text-center text-xs text-slate-500">
-            Demo only: made-up village and people. PINs are on the demo sheet.
-          </p>
-        </section>
-      )}
-
-      {state.kind === "ready" && selected && (
-        <form onSubmit={submitPin} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-lg font-semibold">{selected.name}</p>
-          <p className="mb-4 text-sm text-slate-600">{ROLE_LABELS[selected.role].en}</p>
-          <label htmlFor="pin" className="mb-2 block text-sm font-medium">
-            4-digit PIN · पिन डालें
-          </label>
-          <input
-            id="pin"
-            inputMode="numeric"
-            autoComplete="off"
-            pattern="[0-9]{4}"
-            maxLength={4}
-            value={pin}
-            onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-            className="w-full rounded-lg border border-slate-300 px-4 py-3 text-center text-2xl tracking-[0.5em]"
-            autoFocus
-          />
-          {pinError && <p className="mt-2 text-sm text-red-700">{pinError}</p>}
-          <div className="mt-4 flex gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setSelected(null);
-                setPin("");
-                setPinError(null);
-              }}
-              className="flex-1 rounded-lg border border-slate-300 py-3 font-medium"
-            >
-              Back
-            </button>
-            <button
-              type="submit"
-              disabled={pin.length !== 4 || checking}
-              className="flex-1 rounded-lg bg-teal-700 py-3 font-semibold text-white disabled:opacity-40"
-            >
-              {checking ? "Checking…" : "Log in"}
-            </button>
+    <main className="min-h-screen">
+      <section className="bg-hero relative overflow-hidden px-5 pb-16 pt-12 text-white">
+        <div aria-hidden className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+        <div aria-hidden className="absolute -bottom-20 left-8 h-48 w-48 rounded-full bg-saffron-400/20 blur-3xl" />
+        <div className="relative mx-auto max-w-md">
+          <div className="bg-voice grid h-14 w-14 place-items-center rounded-2xl shadow-lg ring-4 ring-white/15">
+            <Mic className="h-7 w-7" aria-hidden />
           </div>
-        </form>
-      )}
+          <h1 className="mt-5 text-4xl font-extrabold tracking-tight">ASHA Awaaz</h1>
+          <p className="mt-2 text-lg font-medium text-white/95">बोलिए, फ़ॉर्म अपने आप भरेगा</p>
+          <p className="text-white/80">Speak the visit. The form fills itself.</p>
+          <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
+            {["14 official forms · 14 सरकारी फ़ॉर्म", "Works offline · बिना नेटवर्क", "Hindi voice · हिंदी आवाज़"].map((t) => (
+              <span key={t} className="rounded-full bg-white/15 px-3 py-1 ring-1 ring-white/20">
+                {t}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="relative mx-auto -mt-8 max-w-md px-4 pb-10">
+        {state.kind === "loading" && (
+          <div className="card space-y-3 p-4">
+            <Skeleton className="h-16" />
+            <Skeleton className="h-16" />
+            <Skeleton className="h-16" />
+          </div>
+        )}
+        {state.kind === "no-tables" && <SetupNotice detail={state.detail} />}
+        {state.kind === "error" && (
+          <Notice tone="danger" icon={<TriangleAlert className="h-5 w-5" />}>
+            Could not reach the database: {state.message}
+          </Notice>
+        )}
+
+        {state.kind === "ready" && !selected && (
+          <section className="card p-4">
+            <h2 className="text-lg font-bold">Who is using the app?</h2>
+            <p className="mb-3 text-sm text-ink-faint">कौन लॉग इन कर रहा है?</p>
+            <ul className="space-y-2">
+              {state.users.map((u) => (
+                <li key={u.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelected(u)}
+                    className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-line bg-white p-3 text-left transition hover:border-brand-200 hover:bg-brand-50/50 active:scale-[0.99]"
+                  >
+                    <span
+                      aria-hidden
+                      className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-base font-bold ${u.role === "asha" ? "bg-voice text-white" : "bg-brand-100 text-brand-800"}`}
+                    >
+                      {initials(u.name)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-base font-semibold">{u.name}</span>
+                      <span className="text-sm text-ink-faint">
+                        {ROLE_LABELS[u.role].en} · {ROLE_LABELS[u.role].hi}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-5 w-5 text-ink-faint" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-ink-faint">
+              <ShieldCheck className="h-4 w-4" aria-hidden /> Demo only: made-up village and people.
+            </p>
+          </section>
+        )}
+
+        {state.kind === "ready" && selected && (
+          <form onSubmit={submitPin} className="card p-5">
+            <div className="flex items-center gap-3">
+              <span aria-hidden className={`grid h-12 w-12 place-items-center rounded-2xl font-bold ${selected.role === "asha" ? "bg-voice text-white" : "bg-brand-100 text-brand-800"}`}>
+                {initials(selected.name)}
+              </span>
+              <div>
+                <p className="text-lg font-bold">{selected.name}</p>
+                <p className="text-sm text-ink-faint">{ROLE_LABELS[selected.role].en}</p>
+              </div>
+            </div>
+            <label htmlFor="pin" className="mt-5 block font-semibold">
+              4-digit PIN <span className="font-normal text-ink-faint">· पिन डालें</span>
+            </label>
+            <input
+              id="pin"
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              pattern="[0-9]{4}"
+              maxLength={4}
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+              className="mt-2 w-full rounded-2xl border-2 border-line bg-canvas px-4 py-4 text-center text-3xl tracking-[0.8em] focus:border-brand-500"
+              autoFocus
+            />
+            {pinError && (
+              <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-red-700" role="alert">
+                <TriangleAlert className="h-4 w-4" aria-hidden /> {pinError}
+              </p>
+            )}
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setSelected(null);
+                  setPin("");
+                  setPinError(null);
+                }}
+              >
+                Back
+              </Button>
+              <Button type="submit" disabled={pin.length !== 4 || checking}>
+                {checking ? "Checking…" : "Log in"}
+              </Button>
+            </div>
+          </form>
+        )}
+      </div>
     </main>
   );
 }

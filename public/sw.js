@@ -4,8 +4,8 @@
 // - In-app navigation data (RSC): never cached. If it fails offline, Next.js
 //   falls back to a full page load, which is then served from the cache.
 // - /api (speech, AI): network only.
-const CACHE = "asha-app-v1";
-const PAGES = ["/", "/home", "/member", "/household", "/form", "/alert", "/incentives", "/offline", "/supervisor"];
+const CACHE = "asha-app-v2";
+const PAGES = ["/", "/home", "/households", "/member", "/household", "/form", "/alert", "/incentives", "/offline", "/supervisor"];
 const ASSETS = ["/manifest.webmanifest", "/icon.svg", "/pcm-worklet.js"];
 
 self.addEventListener("install", (event) => {

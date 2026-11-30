@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { flushOutbox } from "@/offline/outbox";
 
 const RETRY_MS = 30_000;
-const PAGES = ["/home", "/member", "/household", "/form", "/alert", "/incentives", "/offline"];
+const PAGES = ["/home", "/households", "/member", "/household", "/form", "/alert", "/incentives", "/offline"];
 
 /**
  * While online, loads every page and the build files it needs once, so the

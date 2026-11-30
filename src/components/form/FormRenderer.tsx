@@ -4,6 +4,7 @@ import { memo } from "react";
 import { visibleFields, visibleSections, isEmpty } from "@/forms/registry";
 import type { FieldDef, FormContext, FormDef, Values } from "@/forms/types";
 import { FieldInput, FieldLabel } from "./FieldInput";
+import { Check, CircleAlert, CircleCheck, CircleHelp, Info, Mic, Plus, Trash2 } from "lucide-react";
 
 /** How a field got its value; drives the green / yellow / red marking. */
 export type FieldMeta =
@@ -32,10 +33,10 @@ function statusOf(field: FieldDef, value: unknown, meta: FieldMeta | undefined, 
 }
 
 const FRAME: Record<string, string> = {
-  voice: "border-l-4 border-emerald-500 pl-3",
-  confirmed: "border-l-4 border-emerald-500 pl-3",
-  unsure: "border-l-4 border-amber-400 bg-amber-50/60 pl-3 py-2 rounded-r-lg",
-  missing: "border-l-4 border-red-500 pl-3",
+  voice: "-mx-2 rounded-2xl bg-brand-50/70 p-2 ring-1 ring-brand-200",
+  confirmed: "-mx-2 rounded-2xl bg-brand-50/70 p-2 ring-1 ring-brand-200",
+  unsure: "-mx-2 rounded-2xl bg-saffron-50 p-2 ring-2 ring-saffron-400",
+  missing: "-mx-2 rounded-2xl bg-red-50/60 p-2 ring-1 ring-red-300",
   plain: "",
 };
 
@@ -51,15 +52,25 @@ export const FormRenderer = memo(function FormRenderer({ form, values, onChange,
   };
 
   return (
-    <div className="space-y-6">
-      {visibleSections(form, values, ctx).map((section) => (
-        <section key={section.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="text-lg font-semibold">{section.title.en}</h2>
-          <p className="mb-1 text-sm text-slate-600">{section.title.hi}</p>
+    <div className="space-y-4">
+      {visibleSections(form, values, ctx).map((section, si) => (
+        <section key={section.id} className="card p-4">
+          <div className="flex items-start gap-3">
+            <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-brand-700 text-sm font-bold text-white">
+              {si + 1}
+            </span>
+            <div>
+              <h2 className="text-lg font-bold leading-tight">{section.title.en}</h2>
+              <p className="text-sm text-ink-faint">{section.title.hi}</p>
+            </div>
+          </div>
           {section.note && (
-            <p className="mb-3 rounded-lg bg-amber-50 p-2 text-sm text-amber-950">
-              {section.note.en}
-              <span className="block text-amber-900/80">{section.note.hi}</span>
+            <p className="mt-3 flex gap-2 rounded-xl bg-saffron-50 p-3 text-sm text-saffron-700">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              <span>
+                {section.note.en}
+                <span className="block opacity-85">{section.note.hi}</span>
+              </span>
             </p>
           )}
           <div className="mt-3 space-y-5">
@@ -90,28 +101,39 @@ export const FormRenderer = memo(function FormRenderer({ form, values, onChange,
                     </>
                   )}
                   {(status === "voice" || status === "confirmed") && (
-                    <p className="mt-1 text-xs font-medium text-emerald-800">
-                      {status === "voice" ? "🎤 Filled from voice · आवाज़ से भरा" : "✓ Checked · जाँचा गया"}
-                      {m?.source === "voice" && m.evidence ? <span className="font-normal text-slate-500"> · heard “{m.evidence}”</span> : null}
+                    <p className="mt-1.5 flex items-start gap-1 text-xs font-semibold text-brand-800">
+                      {status === "voice" ? <Mic className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden /> : <CircleCheck className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />}
+                      <span>
+                        {status === "voice" ? "Filled from voice · आवाज़ से भरा" : "Checked · जाँचा गया"}
+                        {m?.source === "voice" && m.evidence ? <span className="font-normal text-ink-faint"> · heard “{m.evidence}”</span> : null}
+                      </span>
                     </p>
                   )}
                   {status === "unsure" && (
                     <div className="mt-2 flex items-center justify-between gap-2">
-                      <p className="text-xs font-medium text-amber-900">
-                        Please check · कृपया जाँचें
-                        {m?.source === "voice" && m.evidence ? <span className="font-normal"> · heard “{m.evidence}”</span> : null}
+                      <p className="flex items-start gap-1 text-xs font-semibold text-saffron-700">
+                        <CircleHelp className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
+                        <span>
+                          Please check · कृपया जाँचें
+                          {m?.source === "voice" && m.evidence ? <span className="font-normal"> · heard “{m.evidence}”</span> : null}
+                        </span>
                       </p>
                       <button
                         type="button"
                         onClick={() => onConfirm?.(field.id)}
-                        className="shrink-0 rounded-lg border border-emerald-600 bg-white px-3 py-1.5 text-sm font-medium text-emerald-800"
+                        className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-brand-700 px-3 text-sm font-semibold text-white shadow-sm active:scale-[0.98]"
                       >
-                        ✓ Correct · सही है
+                        <Check className="h-4 w-4" aria-hidden strokeWidth={3} /> Correct · सही है
                       </button>
                     </div>
                   )}
+                  {status === "missing" && (
+                    <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-red-700">
+                      <CircleAlert className="h-3.5 w-3.5" aria-hidden /> Required · ज़रूरी
+                    </p>
+                  )}
                   {field.help && (
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-ink-faint">
                       {field.help.en} · {field.help.hi}
                     </p>
                   )}
@@ -146,7 +168,7 @@ function RepeatInput({
       <FieldLabel field={field} />
       <div className="space-y-3">
         {rows.map((row, i) => (
-          <div key={i} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <div key={i} className="rounded-2xl border border-line bg-canvas p-3">
             <div className="mb-2 flex items-center justify-between">
               <p className="font-semibold">
                 {item.en} {i + 1} · {item.hi} {i + 1}
@@ -154,9 +176,9 @@ function RepeatInput({
               <button
                 type="button"
                 onClick={() => onChange(rows.filter((_, j) => j !== i))}
-                className="rounded-md border border-slate-300 px-2 py-1 text-sm"
+                className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2.5 text-sm font-medium text-red-700 hover:bg-red-50"
               >
-                Remove · हटाएँ
+                <Trash2 className="h-4 w-4" aria-hidden /> Remove · हटाएँ
               </button>
             </div>
             <div className="space-y-4">
@@ -191,9 +213,9 @@ function RepeatInput({
         <button
           type="button"
           onClick={() => onChange([...rows, {}])}
-          className="w-full rounded-lg border border-dashed border-teal-700 py-3 font-medium text-teal-800"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-brand-200 font-semibold text-brand-700 hover:bg-brand-50"
         >
-          + Add {item.en.toLowerCase()} · {item.hi} जोड़ें
+          <Plus className="h-5 w-5" aria-hidden /> Add {item.en.toLowerCase()} · {item.hi} जोड़ें
         </button>
       </div>
     </div>

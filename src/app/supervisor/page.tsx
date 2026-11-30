@@ -1,5 +1,8 @@
 "use client";
 
+import { Bell, ClipboardCheck, IndianRupee, LogOut, Siren, Timer } from "lucide-react";
+import { ListSkeleton, Notice, Skeleton } from "@/components/ui";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -117,101 +120,121 @@ export default function SupervisorPage() {
   };
 
   return (
-    <main className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-4">
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-slate-600">
-            {ROLE_LABELS[user.role].en} · {ROLE_LABELS[user.role].hi}
-          </p>
-          <h1 className="text-2xl font-bold">{user.name}</h1>
-          {village && (
-            <p className="text-sm text-slate-600">
-              {village.sub_centre}, {village.phc} · {data?.ashas.length ?? 0} ASHA{data?.ashas.length === 1 ? "" : "s"}
+    <div className="min-h-screen pb-16">
+      <header className="bg-hero relative overflow-hidden px-4 pb-20 pt-6 text-white">
+        <div aria-hidden className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
+        <div className="relative mx-auto flex max-w-3xl items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm text-white/80">
+              {ROLE_LABELS[user.role].en} · {ROLE_LABELS[user.role].hi}
             </p>
-          )}
-          <p className="mt-1 text-xs text-slate-500">{live ? "● Live updates on" : "○ Refreshing every 30 seconds"}</p>
-        </div>
-        <div className="flex flex-col items-end gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              clearSession();
-              router.replace("/");
-            }}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          >
-            Log out
-          </button>
-          {typeof Notification !== "undefined" && Notification.permission === "default" && (
-            <button type="button" onClick={() => void Notification.requestPermission()} className="rounded-lg border border-slate-300 px-3 py-2 text-xs">
-              🔔 Allow alerts
+            <h1 className="text-3xl font-extrabold tracking-tight">{user.name}</h1>
+            {village && (
+              <p className="mt-0.5 text-sm text-white/85">
+                {village.sub_centre}, {village.phc} · {data?.ashas.length ?? 0} ASHA{data?.ashas.length === 1 ? "" : "s"}
+              </p>
+            )}
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold">
+              <span className={`h-2 w-2 rounded-full ${live ? "bg-emerald-300 shadow-[0_0_0_3px_rgb(110_231_183/0.3)]" : "bg-white/60"}`} aria-hidden />
+              {live ? "Live updates on" : "Refreshing every 30 seconds"}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                clearSession();
+                router.replace("/");
+              }}
+              aria-label="Log out"
+              className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 active:scale-95"
+            >
+              <LogOut className="h-5 w-5" aria-hidden />
             </button>
-          )}
+            {typeof Notification !== "undefined" && Notification.permission === "default" && (
+              <button type="button" onClick={() => void Notification.requestPermission()} className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-white/15 px-3 text-xs font-semibold ring-1 ring-white/25">
+                <Bell className="h-3.5 w-3.5" aria-hidden /> Allow alerts
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
-      {toast && (
-        <div role="alert" className="mb-4 flex items-center justify-between gap-2 rounded-xl bg-red-700 p-3 font-semibold text-white">
-          <span>🚨 {toast}</span>
-          <button
-            type="button"
-            onClick={() => {
-              setToast(null);
-              setTab("alerts");
-            }}
-            className="rounded-lg bg-white px-3 py-1 text-sm text-red-800"
-          >
-            View
-          </button>
-        </div>
-      )}
-      {error && <p className="mb-4 rounded-xl border border-red-300 bg-red-50 p-3 text-red-900">{error}</p>}
-
-      {counts && (
-        <section className="mb-4 grid grid-cols-4 gap-2 text-center">
-          <Stat value={counts.red} label="Danger" tone={counts.red ? "red" : "plain"} />
-          <Stat value={counts.escalated} label="Escalated" tone={counts.escalated ? "red" : "plain"} />
-          <Stat value={counts.review} label="To check" tone="plain" />
-          <Stat value={counts.claims} label="Claim lines" tone="plain" />
+      <main className="relative mx-auto -mt-14 max-w-3xl px-4">
+        <section aria-label="Summary" className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Stat icon={<Siren className="h-5 w-5" />} value={counts?.red} label="Danger" tone={counts?.red ? "red" : "plain"} />
+          <Stat icon={<Timer className="h-5 w-5" />} value={counts?.escalated} label="Escalated" tone={counts?.escalated ? "red" : "plain"} />
+          <Stat icon={<ClipboardCheck className="h-5 w-5" />} value={counts?.review} label="To check" tone="plain" />
+          <Stat icon={<IndianRupee className="h-5 w-5" />} value={counts?.claims} label="Claim lines" tone="plain" />
         </section>
-      )}
 
-      <nav className="mb-4 flex gap-1 overflow-x-auto rounded-xl bg-slate-200 p-1" role="tablist">
-        {tabs.map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`flex-1 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-medium sm:px-3 sm:text-sm ${tab === t ? "bg-white shadow-sm" : "text-slate-700"}`}
-          >
-            {TAB_LABEL[t]}
-            {t === "alerts" && counts?.red ? ` (${counts.red})` : ""}
-            {t === "review" && counts?.review ? ` (${counts.review})` : ""}
-          </button>
-        ))}
-      </nav>
+        {toast && (
+          <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-red-600 p-3.5 font-semibold text-white shadow-[var(--shadow-float)]">
+            <span className="flex items-center gap-2">
+              <span className="relative flex h-3 w-3 shrink-0">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75 motion-reduce:animate-none" />
+                <span className="relative inline-flex h-3 w-3 rounded-full bg-white" />
+              </span>
+              {toast}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setToast(null);
+                setTab("alerts");
+              }}
+              className="min-h-10 shrink-0 rounded-xl bg-white px-4 text-sm font-bold text-red-700"
+            >
+              View
+            </button>
+          </div>
+        )}
+        {error && <Notice tone="danger" className="mb-4">{error}</Notice>}
 
-      {!data && !error && <p className="text-slate-500">Loading…</p>}
-      {data && (
-        <div role="tabpanel">
-          {tab === "alerts" && <AlertsTab user={user} data={data} onChanged={() => void refresh(user)} />}
-          {tab === "review" && <ReviewTab user={user} data={data} onChanged={() => void refresh(user)} />}
-          {tab === "highrisk" && <HighRiskTab data={data} />}
-          {tab === "claims" && <ClaimsTab user={user} data={data} onChanged={() => void refresh(user)} />}
-          {tab === "export" && <ExportTab data={data} villageName={village?.name ?? "village"} />}
-        </div>
-      )}
-    </main>
+        <nav className="mb-4 flex gap-1 overflow-x-auto rounded-2xl bg-white p-1 shadow-sm ring-1 ring-line" role="tablist">
+          {tabs.map((t) => {
+            const n = t === "alerts" ? counts?.red : t === "review" ? counts?.review : 0;
+            return (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                onClick={() => setTab(t)}
+                className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition ${tab === t ? "bg-brand-700 text-white shadow-sm" : "text-ink-soft hover:bg-canvas"}`}
+              >
+                {TAB_LABEL[t]}
+                {!!n && <span className={`rounded-full px-1.5 text-xs ${tab === t ? "bg-white/25" : t === "alerts" ? "bg-red-600 text-white" : "bg-brand-100 text-brand-800"}`}>{n}</span>}
+              </button>
+            );
+          })}
+        </nav>
+
+        {!data && !error && <ListSkeleton rows={4} />}
+        {data && (
+          <div role="tabpanel">
+            {tab === "alerts" && <AlertsTab user={user} data={data} onChanged={() => void refresh(user)} />}
+            {tab === "review" && <ReviewTab user={user} data={data} onChanged={() => void refresh(user)} />}
+            {tab === "highrisk" && <HighRiskTab data={data} />}
+            {tab === "claims" && <ClaimsTab user={user} data={data} onChanged={() => void refresh(user)} />}
+            {tab === "export" && <ExportTab data={data} villageName={village?.name ?? "village"} />}
+          </div>
+        )}
+      </main>
+    </div>
   );
 }
 
-function Stat({ value, label, tone }: { value: number; label: string; tone: "red" | "plain" }) {
+function Stat({ icon, value, label, tone }: { icon: React.ReactNode; value: number | undefined; label: string; tone: "red" | "plain" }) {
   return (
-    <div className={`rounded-xl border p-2 ${tone === "red" ? "border-red-300 bg-red-50 text-red-800" : "border-slate-200 bg-white"}`}>
-      <p className="text-2xl font-bold">{value}</p>
-      <p className="text-xs">{label}</p>
+    <div className={`card flex items-center gap-3 p-3 ${tone === "red" ? "!border-red-200 !bg-red-50" : ""}`}>
+      <span aria-hidden className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone === "red" ? "bg-red-600 text-white" : "bg-brand-50 text-brand-700"}`}>
+        {icon}
+      </span>
+      <div>
+        {value === undefined ? <Skeleton className="h-7 w-8" /> : <p className={`text-2xl font-extrabold leading-none ${tone === "red" ? "text-red-700" : "text-ink"}`}>{value}</p>}
+        <p className="mt-0.5 text-xs font-semibold text-ink-soft">{label}</p>
+      </div>
     </div>
   );
 }

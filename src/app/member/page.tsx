@@ -9,6 +9,9 @@ import { describeAge, weeksPregnant } from "@/lib/age";
 import { formsForMember, getForm } from "@/forms/registry";
 import { PageHeader } from "@/components/PageHeader";
 import { alertUrl, formUrl, householdUrl } from "@/lib/routes";
+import { CalendarClock, ChevronRight, CircleCheck, ClipboardList, CloudOff, HeartPulse, RotateCcw, TriangleAlert } from "lucide-react";
+import { Badge, EmptyState, ListSkeleton, Notice, SectionTitle } from "@/components/ui";
+import { SayFormButton } from "@/components/voice/SayFormButton";
 
 export default function MemberPage() {
   return (
@@ -53,49 +56,72 @@ function MemberPageContent() {
     <main className="mx-auto min-h-screen max-w-md px-4 pb-16">
       <PageHeader
         back={member ? householdUrl(member.household_id) : "/home"}
-        title={member?.name ?? "Person"}
-        subtitle={
-          member
-            ? `${member.sex ?? "?"}, ${describeAge(member.date_of_birth)}${
-                member.is_pregnant ? ` · pregnant ${weeksPregnant(member.lmp_date, today) ?? "?"} weeks` : ""
-              }`
-            : undefined
-        }
+        title="Person"
+        subtitle="व्यक्ति · forms and history"
       />
       {justSaved && (
-        <div role="status" className="mb-4 rounded-xl bg-teal-700 p-3 text-white">
-          <p className="font-medium">
+        <Notice tone="success" icon={<CircleCheck className="h-5 w-5" />} className="mb-4">
+          <p className="font-semibold">
             {justSaved === "phone" ? "Saved on the phone; it will be sent when there is network · फ़ोन में सेव, नेटवर्क आने पर भेजा जाएगा" : "Form submitted · फ़ॉर्म जमा हो गया"}
           </p>
-          {savedRisk === "amber" && <p className="mt-1 text-sm">Needs attention: see below. · ध्यान देने वाली बात नीचे देखें।</p>}
-          {earned > 0 && <p className="mt-1 text-sm">Incentive logged: ₹{earned} · प्रोत्साहन राशि दर्ज: ₹{earned}</p>}
-        </div>
+          {savedRisk === "amber" && <p className="mt-1 text-white/90">Needs attention: see below. · ध्यान देने वाली बात नीचे देखें।</p>}
+          {earned > 0 && <p className="mt-1 text-white/90">Incentive logged: ₹{earned} · प्रोत्साहन राशि दर्ज: ₹{earned}</p>}
+        </Notice>
+      )}
+
+      {member && (
+        <section className="card mb-4 flex items-center gap-4 p-4">
+          <span aria-hidden className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-xl font-extrabold ${member.is_pregnant ? "bg-pink-100 text-pink-700" : "bg-brand-100 text-brand-800"}`}>
+            {member.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold">{member.name}</p>
+            <p className="text-sm text-ink-soft">
+              {member.sex === "F" ? "Female · महिला" : member.sex === "M" ? "Male · पुरुष" : "—"} · {describeAge(member.date_of_birth)}
+            </p>
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {member.is_pregnant && (
+                <Badge tone="pink">
+                  <HeartPulse className="h-3 w-3" aria-hidden /> Pregnant {weeksPregnant(member.lmp_date, today) ?? "?"} wk
+                </Badge>
+              )}
+              {member.residence_status === "deceased" && <Badge>Deceased · मृत</Badge>}
+              {history.length > 0 && <Badge tone="brand">{history.length} forms filled</Badge>}
+            </div>
+          </div>
+        </section>
       )}
 
       {alerts.length > 0 && (
-        <section className="mb-6 space-y-2">
+        <section className="mb-4 space-y-2">
           {alerts.map((a) => (
             <Link
               key={a.id}
               href={alertUrl(a.id)}
-              className={`block rounded-xl p-3 ${a.level === "red" ? "bg-red-700 text-white" : "border border-amber-300 bg-amber-50 text-amber-950"}`}
+              className={`flex items-start gap-3 rounded-[var(--radius-card)] p-4 shadow-sm transition active:scale-[0.99] ${a.level === "red" ? "bg-red-600 text-white" : "border border-saffron-400 bg-saffron-50 text-ink"}`}
             >
-              <span className="text-xs font-semibold uppercase tracking-wide">
-                {a.level === "red" ? "Danger · ख़तरा" : "High risk · उच्च जोखिम"} · {new Date(a.created_at).toLocaleDateString("en-IN")}
+              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="text-xs font-bold uppercase tracking-wider">
+                  {a.level === "red" ? "Danger · ख़तरा" : "High risk · उच्च जोखिम"} · {new Date(a.created_at).toLocaleDateString("en-IN")}
+                </span>
+                <span className="block font-semibold">{a.details?.map((d) => d.reason.hi).join("; ") || a.reason}</span>
+                {a.details?.[0] && <span className="block text-sm opacity-90">→ {a.details[0].action.hi}</span>}
+                {a.level === "red" && !a.referral_decision && <span className="mt-1.5 inline-block rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold">Referral not recorded yet · रेफ़रल अभी दर्ज नहीं</span>}
               </span>
-              <span className="block font-medium">{a.details?.map((d) => d.reason.hi).join("; ") || a.reason}</span>
-              {a.details?.[0] && <span className="block text-sm opacity-90">→ {a.details[0].action.hi}</span>}
-              {a.level === "red" && !a.referral_decision && <span className="mt-1 block text-sm font-semibold">Referral not recorded yet · रेफ़रल अभी दर्ज नहीं</span>}
+              <ChevronRight className="h-5 w-5 shrink-0 opacity-80" aria-hidden />
             </Link>
           ))}
         </section>
       )}
-      {error && <p className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">{error}</p>}
+      {error && <Notice tone="danger">{error}</Notice>}
+      {!member && !error && <ListSkeleton rows={4} />}
 
       {member && (
         <>
-          <h2 className="mb-2 text-lg font-semibold">Forms for this person · इनके फ़ॉर्म</h2>
-          {forms.length === 0 && <p className="text-slate-600">No forms apply.</p>}
+          {forms.length > 0 && <SayFormButton forms={forms} memberId={member.id} />}
+          <SectionTitle en="Forms for this person" hi="इनके फ़ॉर्म" />
+          {forms.length === 0 && <p className="text-ink-soft">No forms apply.</p>}
           <ul className="space-y-2">
             {forms.map((form) => {
               const done = doneVisits(form.code);
@@ -104,57 +130,81 @@ function MemberPageContent() {
               const visitLabel = form.visits?.find((v) => v.value === visit)?.label;
               return (
                 <li key={form.code}>
-                  <Link href={href} className="block rounded-xl border border-slate-200 bg-white p-3 shadow-sm active:bg-teal-50">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="font-semibold">{form.title.en}</span>
-                      <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs">{form.code}</span>
+                  <Link href={href} className="card flex min-h-16 items-center gap-3 p-3 transition active:scale-[0.99]">
+                    <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-sm font-bold text-brand-700">
+                      {form.code}
                     </span>
-                    <span className="block text-sm text-slate-600">{form.title.hi}</span>
-                    {visitLabel && (
-                      <span className="mt-1 block text-sm font-medium text-teal-800">
-                        Next: {visitLabel.en} · {visitLabel.hi}
-                      </span>
-                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold leading-tight">{form.title.en}</span>
+                      <span className="block text-sm text-ink-faint">{form.title.hi}</span>
+                      {visitLabel && (
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800">
+                          <CalendarClock className="h-3 w-3" aria-hidden /> Next: {visitLabel.en} · {visitLabel.hi}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-ink-faint" aria-hidden />
                   </Link>
                 </li>
               );
             })}
           </ul>
 
-          <h2 className="mb-2 mt-8 text-lg font-semibold">Submitted · जमा किए गए</h2>
-          {history.length === 0 && <p className="text-slate-600">Nothing yet.</p>}
-          <ul className="space-y-2">
+          <div className="mt-8">
+            <SectionTitle en="Submitted" hi="जमा किए गए" />
+          </div>
+          {history.length === 0 && <EmptyState icon={<ClipboardList className="h-6 w-6" />} en="Nothing yet" hi="अभी कुछ नहीं" />}
+          <ol className="relative space-y-3 border-l-2 border-line pl-5">
             {history.map((s) => {
               const form = getForm(s.form_code);
               const visit = form?.visits?.find((v) => v.value === s.visit_label)?.label.en;
+              const dot = s.risk_level === "red" ? "bg-red-600" : s.risk_level === "amber" ? "bg-saffron-500" : "bg-brand-500";
               return (
-                <li key={s.id} className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="font-medium">
-                      {form?.title.en ?? s.form_code}
-                      {visit ? ` · ${visit}` : ""}
+                <li key={s.id} className="relative">
+                  <span aria-hidden className={`absolute -left-[27px] top-4 h-3 w-3 rounded-full ring-4 ring-canvas ${dot}`} />
+                  <div className="card p-3 text-sm">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="font-semibold">
+                        {form?.title.en ?? s.form_code}
+                        {visit ? ` · ${visit}` : ""}
+                      </span>
+                      {s.risk_level && s.risk_level !== "green" && (
+                        <Badge tone={s.risk_level === "red" ? "red" : "amber"}>
+                          <TriangleAlert className="h-3 w-3" aria-hidden />
+                          {s.risk_level === "red" ? "Danger" : "High risk"}
+                        </Badge>
+                      )}
                     </span>
-                    {s.risk_level && s.risk_level !== "green" && (
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${s.risk_level === "red" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-900"}`}>
-                        {s.risk_level === "red" ? "Danger" : "High risk"}
+                    <span className="mt-0.5 block text-ink-faint">
+                      {s.submitted_at ? new Date(s.submitted_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "draft"} · {Object.keys(s.data).length} fields
+                    </span>
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {s._pending && (
+                        <Badge>
+                          <CloudOff className="h-3 w-3" aria-hidden /> on the phone, not sent yet
+                        </Badge>
+                      )}
+                      {s.status === "verified" && (
+                        <Badge tone="brand">
+                          <CircleCheck className="h-3 w-3" aria-hidden /> verified
+                        </Badge>
+                      )}
+                      {s.status === "returned" && (
+                        <Badge tone="amber">
+                          <RotateCcw className="h-3 w-3" aria-hidden /> returned
+                        </Badge>
+                      )}
+                    </span>
+                    {s.status === "returned" && s.review_note && (
+                      <span className="mt-2 block rounded-xl bg-saffron-50 p-2.5 text-saffron-700">
+                        Supervisor: “{s.review_note}” · fill the form again with the correction.
                       </span>
                     )}
-                  </span>
-                  <span className="block text-slate-500">
-                    {s.submitted_at ? new Date(s.submitted_at).toLocaleString("en-IN") : "draft"} · {Object.keys(s.data).length} fields
-                    {s._pending && <span className="font-medium text-slate-700"> · ⏳ on the phone, not sent yet</span>}
-                    {s.status === "verified" && <span className="font-medium text-teal-800"> · ✓ verified</span>}
-                    {s.status === "returned" && <span className="font-medium text-amber-800"> · ↩ returned</span>}
-                  </span>
-                  {s.status === "returned" && s.review_note && (
-                    <span className="mt-1 block rounded-lg bg-amber-50 p-2 text-amber-950">
-                      Supervisor: “{s.review_note}” · fill the form again with the correction.
-                    </span>
-                  )}
+                  </div>
                 </li>
               );
             })}
-          </ul>
+          </ol>
         </>
       )}
     </main>
