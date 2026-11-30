@@ -1,0 +1,40 @@
+import type { Metadata, Viewport } from "next";
+import { Noto_Sans, Noto_Sans_Devanagari } from "next/font/google";
+import "./globals.css";
+
+const notoSans = Noto_Sans({
+  variable: "--font-noto-sans",
+  subsets: ["latin"],
+});
+
+// Devanagari covers Hindi and Marathi; other scripts are added when their languages are.
+const notoDevanagari = Noto_Sans_Devanagari({
+  variable: "--font-noto-devanagari",
+  subsets: ["devanagari"],
+});
+
+export const metadata: Metadata = {
+  title: "ASHA Awaaz",
+  description: "Speak the visit, the form fills itself. A voice-first app for ASHA workers.",
+  applicationName: "ASHA Awaaz",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0f766e",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="hi">
+      <body className={`${notoSans.variable} ${notoDevanagari.variable} antialiased`}>
+        {children}
+      </body>
+    </html>
+  );
+}
