@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
+import { OfflineAgent } from "@/components/OfflineAgent";
 
 const notoSans = Noto_Sans({
   variable: "--font-noto-sans",
@@ -33,6 +34,7 @@ export default function RootLayout({
   return (
     <html lang="hi">
       <body className={`${notoSans.variable} ${notoDevanagari.variable} antialiased`}>
+        <OfflineAgent />
         {children}
       </body>
     </html>

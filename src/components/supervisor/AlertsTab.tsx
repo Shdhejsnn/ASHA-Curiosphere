@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { memberUrl } from "@/lib/routes";
 import { evaluateRules } from "@/rules/danger";
 import { acknowledgeAlert, alertsForRole, closeAlert, isEscalated, type SupervisorData } from "@/lib/supervisor";
 import type { AppUser, Role } from "@/lib/types";
@@ -94,7 +95,7 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
                   </p>
                   <p className="text-lg font-semibold">
                     {a.member_id ? (
-                      <Link href={`/member/${a.member_id}`} className="underline">
+                      <Link href={memberUrl(a.member_id)} className="underline">
                         {person?.name ?? "Person"}
                       </Link>
                     ) : (

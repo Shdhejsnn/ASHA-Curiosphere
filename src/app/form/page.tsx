@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { loadSession } from "@/lib/session";
 import { loadHousehold, loadMember, loadSubmissions, type HouseholdRow, type MemberRow, type SubmissionRow } from "@/lib/data";
@@ -14,13 +14,22 @@ import { FormRenderer, type FieldMeta } from "@/components/form/FormRenderer";
 import { MicButton, VoiceStatus } from "@/components/voice/VoiceControls";
 import { useVoiceFill, type VoiceApiResult } from "@/components/voice/useVoiceFill";
 import { PageHeader } from "@/components/PageHeader";
+import { alertUrl, householdUrl, memberUrl } from "@/lib/routes";
 import type { AppUser } from "@/lib/types";
 
-export default function FormPage({ params }: { params: Promise<{ code: string }> }) {
-  const { code } = use(params);
-  const form = getForm(code);
+export default function FormPage() {
+  return (
+    <Suspense fallback={null}>
+      <FormPageContent />
+    </Suspense>
+  );
+}
+
+function FormPageContent() {
   const router = useRouter();
   const search = useSearchParams();
+  const code = search.get("code") ?? "";
+  const form = getForm(code);
   const memberId = search.get("member");
   const householdId = search.get("household");
   const [visit, setVisit] = useState<string | undefined>(search.get("visit") ?? undefined);
@@ -146,7 +155,7 @@ export default function FormPage({ params }: { params: Promise<{ code: string }>
     .map(([id]) => id);
   const fieldById = new Map<string, FieldDef>(form.sections.flatMap((s) => s.fields).map((f) => [f.id, f]));
   const labelFor = (id: string) => fieldById.get(id)?.label.en ?? id;
-  const back = memberId ? `/member/${memberId}` : householdId ? `/household/${householdId}` : "/home";
+  const back = memberId ? memberUrl(memberId) : householdId ? householdUrl(householdId) : "/home";
   const needsVisit = !!form.visits && !visit;
 
   async function onSubmit() {
@@ -170,12 +179,13 @@ export default function FormPage({ params }: { params: Promise<{ code: string }>
         fieldMeta: meta,
         transcript: transcripts.current.length ? transcripts.current.join("\n") : null,
         earlier,
+        household,
       });
       const earned = result.incentives.reduce((sum, r) => sum + r.amount, 0);
-      if (result.risk.level === "red" && result.alertId) router.push(`/alert/${result.alertId}`);
-      else if (memberId) router.push(`/member/${memberId}?saved=1&risk=${result.risk.level}&earned=${earned}`);
-      else if (result.householdId) router.push(`/household/${result.householdId}`);
-      else router.push(`/home?saved=1&earned=${earned}`);
+      if (result.risk.level === "red" && result.alertId) router.push(alertUrl(result.alertId, { sent: result.sent ? 1 : 0 }));
+      else if (memberId) router.push(memberUrl(memberId, { saved: result.sent ? 1 : "phone", risk: result.risk.level, earned }));
+      else if (result.householdId) router.push(householdUrl(result.householdId));
+      else router.push(`/home?saved=${result.sent ? 1 : "phone"}&earned=${earned}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setSaving(false);

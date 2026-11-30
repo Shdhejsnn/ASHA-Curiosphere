@@ -142,6 +142,11 @@ export function VoiceStatus({
               </button>
             </div>
           </div>
+          {state.offline && (
+            <p className="mt-2 rounded-lg bg-slate-800 p-2 text-white">
+              📴 Filled on the phone without network: please check each yellow field. · बिना नेटवर्क फ़ोन पर भरा: हर पीला खाना जाँचें।
+            </p>
+          )}
           {showTranscript && <p className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-slate-800">“{state.transcript}”</p>}
           {state.rejected.length > 0 && (
             <ul className="mt-2 space-y-1 text-amber-900">

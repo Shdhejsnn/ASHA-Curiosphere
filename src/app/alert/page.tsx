@@ -1,18 +1,29 @@
 "use client";
 
-import { use, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { loadSession } from "@/lib/session";
-import { loadAlerts, loadMember, type AlertRow, type MemberRow } from "@/lib/data";
+import { loadAlerts, loadMember, loadSubmission, loadVillage, type AlertRow, type MemberRow } from "@/lib/data";
+import { saveReferral } from "@/lib/submit";
 import { speak, stopSpeaking } from "@/lib/speak";
 import type { Village } from "@/lib/types";
 import { evaluateRules } from "@/rules/danger";
+import { memberUrl } from "@/lib/routes";
 
 type Decision = "referred" | "refused" | "already_at_facility";
 
-export default function AlertPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export default function AlertPage() {
+  return (
+    <Suspense fallback={null}>
+      <AlertPageContent />
+    </Suspense>
+  );
+}
+
+function AlertPageContent() {
+  const search = useSearchParams();
+  const id = search.get("id") ?? "";
+  const formSent = search.get("sent") !== "0";
   const router = useRouter();
   const [alert, setAlert] = useState<AlertRow | null>(null);
   const [member, setMember] = useState<MemberRow | null>(null);
@@ -37,11 +48,7 @@ export default function AlertPage({ params }: { params: Promise<{ id: string }> 
         // Older databases store only the English reason: rebuild the full
         // reasons and actions (Hindi too) from the submitted form.
         if (!a.details?.length && a.submission_id) {
-          const { data: sub } = await supabase
-            .from("form_submissions")
-            .select("form_code, visit_label, data, submitted_at")
-            .eq("id", a.submission_id)
-            .maybeSingle();
+          const sub = await loadSubmission(a.submission_id);
           if (sub) {
             const r = evaluateRules(sub.form_code, sub.data, {
               member: m,
@@ -54,8 +61,8 @@ export default function AlertPage({ params }: { params: Promise<{ id: string }> 
         setAlert(a);
         setMember(m);
         if (session.village_id) {
-          const { data } = await supabase.from("villages").select("*").eq("id", session.village_id).maybeSingle();
-          setVillage(data as Village | null);
+          const v = await loadVillage(session.village_id, session.role === "asha" ? session.id : undefined).catch(() => null);
+          setVillage(v?.village ?? null);
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -86,21 +93,23 @@ export default function AlertPage({ params }: { params: Promise<{ id: string }> 
     }
     setSaving(true);
     setError(null);
-    const { error: err } = await supabase
-      .from("alerts")
-      .update({
+    const session = loadSession();
+    let sent = true;
+    try {
+      ({ sent } = await saveReferral(session?.id ?? alert.asha_id, session?.village_id ?? "", alert.id, {
         referral_decision: decision,
         refusal_reason: decision === "refused" ? note.trim() : null,
         referral_facility: decision !== "refused" ? note.trim() || village?.phc || null : null,
-      })
-      .eq("id", alert.id);
-    if (err) {
-      setError(err.message);
+      }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
       setSaving(false);
       return;
     }
     stopSpeaking();
-    router.push(alert.member_id ? `/member/${alert.member_id}?saved=1&risk=${alert.level}` : "/home");
+    // "phone" = saved on the phone only; it is sent when the network returns.
+    const saved = sent && formSent ? 1 : "phone";
+    router.push(alert.member_id ? memberUrl(alert.member_id, { saved, risk: alert.level }) : "/home");
   }
 
   return (

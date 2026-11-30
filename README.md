@@ -6,7 +6,17 @@ Built for the Scaler x Wispr Flow hackathon, "India Runs on Voice" (healthcare t
 
 ## Status
 
-Phase 4 (supervisor screens) of 7 is done:
+Phase 5 (offline) of 7 is done:
+
+- **Works with no network.** The village (households, people, forms, alerts, incentives) is kept on the phone and refreshed whenever online. Every save goes into an outbox on the phone and is sent in order as soon as there is network; nothing is lost offline. Pages and build files are kept by a service worker (`public/sw.js`, production builds only).
+- Danger rules, red alerts, the Today list and incentives all work offline, because they run on the phone.
+- **Hindi speech without network:** AI4Bharat IndicConformer Hindi (int8, 140 MB, CC-BY-4.0, [ngiftsun/indicconformer-hi-int8-sherpa](https://huggingface.co/ngiftsun/indicconformer-hi-int8-sherpa)) runs in the browser with ONNX Runtime Web in a web worker. The audio features are re-implemented in TypeScript and checked against kaldi-native-fbank. Downloaded once from **Offline settings**.
+- Offline, voice is matched to fields by fixed rules (Hindi number words, हाँ/नहीं, the form's Hindi labels); every value is shown yellow for the ASHA to check. One question at a time (number or yes/no) is the most reliable offline path.
+- Page addresses use the query string (`/member?id=...`) so each page is one file the phone can keep.
+
+To try it: `npm run build && npm start`, log in once with network, download Hindi speech in Offline settings, then turn the network off.
+
+Phase 4 (supervisor screens):
 
 - ANM, ASHA Facilitator, CHO and Medical Officer log in to `/supervisor`, each with their own tabs: **Alerts**, **Check forms**, **High risk**, **Claims**, **Export** (CHO: NCD, TB and malaria; MO: red, escalated and deaths)
 - Alerts arrive live (Supabase Realtime, polling every 30 s as a backup) with a sound, a browser notification and a banner; supervisors acknowledge, call the ASHA and record the outcome. A red alert unacknowledged for 30 minutes is escalated to the MO
@@ -34,7 +44,7 @@ Phase 2 (speak and the fields fill):
 
 Phase 1 (digital forms): 14 official forms in `src/forms/defs`, person pages that list only the forms that apply, Submit that keeps the register in step.
 
-Next: Phase 5, offline (forms and rules without network; on-device speech).
+Next: Phase 6, polish and demo.
 
 ## Run it locally
 

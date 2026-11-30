@@ -6,6 +6,7 @@ import { loadAlerts, loadSubmissions, type AlertRow, type SubmissionRow } from "
 import { briefingText, dueForMember, sortDue, type DueItem } from "@/rules/due";
 import type { SubjectMember } from "@/forms/types";
 import { speak, stopSpeaking } from "@/lib/speak";
+import { alertUrl, formUrl, memberUrl } from "@/lib/routes";
 
 const STATUS_STYLE: Record<DueItem["status"], string> = {
   overdue: "bg-red-100 text-red-800",
@@ -92,10 +93,10 @@ export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; asha
         {shown.map((it) => {
           const href =
             it.formCode === "ALERT"
-              ? `/alert/${it.alertId}`
+              ? alertUrl(it.alertId ?? "")
               : it.formCode === "RETURNED"
-                ? `/member/${it.memberId}`
-                : `/form/${it.formCode}?member=${it.memberId}${it.visit ? `&visit=${it.visit}` : ""}`;
+                ? memberUrl(it.memberId)
+                : formUrl(it.formCode, { member: it.memberId, visit: it.visit });
           return (
             <li key={`${it.memberId}-${it.formCode}-${it.visit ?? ""}`}>
               <Link href={href} className="flex items-center justify-between gap-3 py-2.5">

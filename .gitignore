@@ -45,3 +45,6 @@ next-env.d.ts
 
 # test recordings (synthetic and real voices stay local)
 /test-audio/
+
+# ONNX Runtime Web files, copied from node_modules on install
+/public/ort/

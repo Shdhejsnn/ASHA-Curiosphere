@@ -10,12 +10,14 @@
     "test": "vitest run",
     "dev:phone": "next dev -H 0.0.0.0",
     "dev:https": "next dev --experimental-https -H 0.0.0.0",
-    "voice-eval": "node scripts/voice-eval.mjs"
+    "voice-eval": "node scripts/voice-eval.mjs",
+    "postinstall": "node scripts/copy-ort.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.52.0",
     "@supabase/supabase-js": "^2.119.2",
     "next": "15.5.29",
+    "onnxruntime-web": "^1.30.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "server-only": "^0.0.1"

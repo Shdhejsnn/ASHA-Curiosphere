@@ -7,6 +7,8 @@ export const TARGET_RATE = 16000;
 
 export interface Recording {
   blob: Blob;
+  /** The same audio as 16 kHz samples, for on-phone speech recognition. */
+  samples: Float32Array;
   seconds: number;
   /** Loudest short-window level, 0..1; near 0 means nothing was said. */
   peak: number;
@@ -90,7 +92,7 @@ export async function startRecording(onLevel?: (level: number, seconds: number) 
       close();
       const samples = concat(chunks, total);
       const pcm = ctx.sampleRate === TARGET_RATE ? samples : resample(samples, ctx.sampleRate, TARGET_RATE);
-      return { blob: encodeWav(pcm, TARGET_RATE), seconds: pcm.length / TARGET_RATE, peak };
+      return { blob: encodeWav(pcm, TARGET_RATE), samples: pcm, seconds: pcm.length / TARGET_RATE, peak };
     },
   };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { loadSession } from "@/lib/session";
@@ -8,11 +8,20 @@ import { loadAlerts, loadMember, loadSubmissions, type AlertRow, type MemberRow,
 import { describeAge, weeksPregnant } from "@/lib/age";
 import { formsForMember, getForm } from "@/forms/registry";
 import { PageHeader } from "@/components/PageHeader";
+import { alertUrl, formUrl, householdUrl } from "@/lib/routes";
 
-export default function MemberPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export default function MemberPage() {
+  return (
+    <Suspense fallback={null}>
+      <MemberPageContent />
+    </Suspense>
+  );
+}
+
+function MemberPageContent() {
   const router = useRouter();
   const search = useSearchParams();
+  const id = search.get("id") ?? "";
   const justSaved = search.get("saved");
   const savedRisk = search.get("risk");
   const earned = Number(search.get("earned") ?? 0);
@@ -43,7 +52,7 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
   return (
     <main className="mx-auto min-h-screen max-w-md px-4 pb-16">
       <PageHeader
-        back={member ? `/household/${member.household_id}` : "/home"}
+        back={member ? householdUrl(member.household_id) : "/home"}
         title={member?.name ?? "Person"}
         subtitle={
           member
@@ -55,7 +64,9 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
       />
       {justSaved && (
         <div role="status" className="mb-4 rounded-xl bg-teal-700 p-3 text-white">
-          <p className="font-medium">Form submitted · फ़ॉर्म जमा हो गया</p>
+          <p className="font-medium">
+            {justSaved === "phone" ? "Saved on the phone; it will be sent when there is network · फ़ोन में सेव, नेटवर्क आने पर भेजा जाएगा" : "Form submitted · फ़ॉर्म जमा हो गया"}
+          </p>
           {savedRisk === "amber" && <p className="mt-1 text-sm">Needs attention: see below. · ध्यान देने वाली बात नीचे देखें।</p>}
           {earned > 0 && <p className="mt-1 text-sm">Incentive logged: ₹{earned} · प्रोत्साहन राशि दर्ज: ₹{earned}</p>}
         </div>
@@ -66,7 +77,7 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
           {alerts.map((a) => (
             <Link
               key={a.id}
-              href={`/alert/${a.id}`}
+              href={alertUrl(a.id)}
               className={`block rounded-xl p-3 ${a.level === "red" ? "bg-red-700 text-white" : "border border-amber-300 bg-amber-50 text-amber-950"}`}
             >
               <span className="text-xs font-semibold uppercase tracking-wide">
@@ -89,7 +100,7 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
             {forms.map((form) => {
               const done = doneVisits(form.code);
               const visit = form.suggestVisit?.(member, today, done);
-              const href = `/form/${form.code}?member=${member.id}${visit ? `&visit=${visit}` : ""}`;
+              const href = formUrl(form.code, { member: member.id, visit });
               const visitLabel = form.visits?.find((v) => v.value === visit)?.label;
               return (
                 <li key={form.code}>
@@ -131,6 +142,7 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
                   </span>
                   <span className="block text-slate-500">
                     {s.submitted_at ? new Date(s.submitted_at).toLocaleString("en-IN") : "draft"} · {Object.keys(s.data).length} fields
+                    {s._pending && <span className="font-medium text-slate-700"> · ⏳ on the phone, not sent yet</span>}
                     {s.status === "verified" && <span className="font-medium text-teal-800"> · ✓ verified</span>}
                     {s.status === "returned" && <span className="font-medium text-amber-800"> · ↩ returned</span>}
                   </span>

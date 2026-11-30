@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { memberUrl } from "@/lib/routes";
 import { FORMS } from "@/forms/registry";
 import { exportRows, toCsv } from "@/forms/display";
 import { localDateISO, weeksPregnant } from "@/lib/age";
@@ -42,7 +43,7 @@ export function HighRiskTab({ data }: { data: SupervisorData }) {
         const weeks = p.is_pregnant ? weeksPregnant(p.lmp_date, new Date()) : null;
         return (
           <li key={id}>
-            <Link href={`/member/${id}`} className={`block rounded-xl border p-3 ${r.level === "red" ? "border-red-300 bg-red-50" : "border-amber-300 bg-amber-50"}`}>
+            <Link href={memberUrl(id)} className={`block rounded-xl border p-3 ${r.level === "red" ? "border-red-300 bg-red-50" : "border-amber-300 bg-amber-50"}`}>
               <span className="flex justify-between gap-2">
                 <span className="font-semibold">{p.name}</span>
                 <span className="text-sm text-slate-600">{weeks !== null ? `pregnant ${weeks} wk` : p.age_years !== null ? `${p.age_years} y` : ""}</span>

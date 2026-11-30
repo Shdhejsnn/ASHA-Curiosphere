@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { missingRequired, visibleFields, visibleSections } from "@/forms/registry";
-import { questionFor } from "@/forms/voice";
 import type { FieldDef, FormContext, FormDef, Values } from "@/forms/types";
 import { MicError, startRecording, type Recorder } from "@/lib/recorder";
 import { preloadSpeech, speak, stopSpeaking } from "@/lib/speak";
+import { questionFor, voiceFields } from "@/forms/voice";
+import { isModelReady, transcribeOffline } from "@/offline/model";
+import { parseAnswer, parseTranscript } from "@/offline/parse";
 
 export interface VoiceApiResult {
   transcript: string;
@@ -14,6 +16,8 @@ export interface VoiceApiResult {
   evidence: Record<string, string>;
   rejected: { id: string; value: unknown; reason: string }[];
   error?: string;
+  /** Filled on the phone without network (rule-based; values marked unsure). */
+  offline?: boolean;
 }
 
 export type VoicePhase = "idle" | "recording" | "processing" | "asking" | "error";
@@ -34,6 +38,8 @@ export interface VoiceState {
   question: Question | null;
   /** True while recording an answer to `question` rather than a whole visit. */
   answering: boolean;
+  /** The last result was filled on the phone without network. */
+  offline: boolean;
 }
 
 export const MAX_SECONDS = 180;
@@ -58,6 +64,7 @@ const INITIAL: VoiceState = {
   error: null,
   question: null,
   answering: false,
+  offline: false,
 };
 
 export function useVoiceFill(options: Options) {
@@ -98,9 +105,45 @@ export function useVoiceFill(options: Options) {
     void speak(question.text);
   };
 
-  const send = async (blob: Blob, focus: Question | null) => {
+  /** On-phone speech + rule-based filling, for when there is no network. */
+  const offlineFill = async (samples: Float32Array, focus: Question | null): Promise<VoiceApiResult> => {
+    const { form, ctx, getValues } = opts.current;
+    const { text } = await transcribeOffline(samples);
+    if (!text) return { transcript: "", values: {}, lowConfidence: [], evidence: {}, rejected: [], offline: true };
+    if (focus) {
+      // One answer to one question: a number, yes/no or option.
+      const v = parseAnswer(text, focus.field);
+      return v === undefined
+        ? { transcript: text, values: {}, lowConfidence: [], evidence: {}, rejected: [], offline: true }
+        : { transcript: text, values: { [focus.field.id]: v }, lowConfidence: [], evidence: { [focus.field.id]: text }, rejected: [], offline: true };
+    }
+    const current = getValues();
+    const r = parseTranscript(text, voiceFields(form, current, ctx));
+    for (const id of Object.keys(r.values)) if (JSON.stringify(r.values[id]) === JSON.stringify(current[id])) delete r.values[id];
+    // Rule-based matching: she checks every value (yellow).
+    return { transcript: text, values: r.values, lowConfidence: Object.keys(r.values), evidence: r.evidence, rejected: [], offline: true };
+  };
+
+  const send = async (recording: { blob: Blob; samples: Float32Array }, focus: Question | null) => {
     const { form, ctx, getValues, onResult } = opts.current;
+    const blob = recording.blob;
     patch({ phase: "processing", level: 0 });
+
+    const goOffline = async (): Promise<VoiceApiResult | null> => {
+      if (!(await isModelReady())) {
+        patch({
+          phase: focus ? "asking" : "error",
+          error: "No network. Download offline Hindi speech in Offline settings, or fill the form by tapping. · नेटवर्क नहीं है। ऑफ़लाइन सेटिंग में हिंदी स्पीच डाउनलोड करें, या टैप करके भरें।",
+        });
+        return null;
+      }
+      try {
+        return await offlineFill(recording.samples, focus);
+      } catch (e) {
+        patch({ phase: focus ? "asking" : "error", error: `Offline speech failed: ${e instanceof Error ? e.message : String(e)}` });
+        return null;
+      }
+    };
     const body = new FormData();
     body.append("audio", blob, "visit.wav");
     body.append("form", form.code);
@@ -112,7 +155,11 @@ export function useVoiceFill(options: Options) {
       body.append("question", focus.text);
     }
     let json: VoiceApiResult;
-    try {
+    if (!navigator.onLine) {
+      const offline = await goOffline();
+      if (!offline) return;
+      json = offline;
+    } else try {
       const res = await fetch("/api/voice-fill", { method: "POST", body });
       json = (await res.json()) as VoiceApiResult;
       if (!res.ok) {
@@ -125,8 +172,10 @@ export function useVoiceFill(options: Options) {
         return;
       }
     } catch {
-      patch({ phase: focus ? "asking" : "error", error: "No connection. Nothing was sent; please try again." });
-      return;
+      // The network dropped: try on the phone instead.
+      const offline = await goOffline();
+      if (!offline) return;
+      json = offline;
     }
     const merged = onResult(json, focus?.field.id);
     const filled = Object.keys(json.values);
@@ -135,6 +184,7 @@ export function useVoiceFill(options: Options) {
       transcript: focus ? s.transcript : json.transcript,
       filled: focus ? [...new Set([...s.filled, ...filled])] : filled,
       rejected: json.rejected,
+      offline: !!json.offline,
       error: filled.length === 0 && focus ? "Did not catch an answer. Speak again or skip." : null,
     }));
     if (focus && filled.length === 0) {
@@ -155,7 +205,7 @@ export function useVoiceFill(options: Options) {
     if (!rec) return;
     const focus = answeringQuestion.current;
     answeringQuestion.current = null;
-    const { blob, seconds, peak } = await rec.stop();
+    const { blob, samples, seconds, peak } = await rec.stop();
     if (seconds < 0.7 || peak < SILENCE_PEAK) {
       patch({
         phase: focus ? "asking" : "error",
@@ -164,7 +214,7 @@ export function useVoiceFill(options: Options) {
       });
       return;
     }
-    await send(blob, focus);
+    await send({ blob, samples }, focus);
     // send reads only refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

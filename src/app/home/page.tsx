@@ -3,12 +3,14 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { supabase, MISSING_TABLE_CODES } from "@/lib/supabase";
+import { loadVillage } from "@/lib/data";
+import { SyncStatus } from "@/components/SyncStatus";
 import { clearSession, loadSession } from "@/lib/session";
 import { ROLE_LABELS, type AppUser, type Household, type Village } from "@/lib/types";
 import { ageInDays, weeksPregnant } from "@/lib/age";
 import { SetupNotice } from "@/components/SetupNotice";
 import { TodayPanel } from "@/components/TodayPanel";
+import { formUrl, householdUrl } from "@/lib/routes";
 
 type Data = { village: Village | null; households: Household[] };
 
@@ -41,24 +43,14 @@ function HomeContent() {
     }
     setUser(session);
     (async () => {
-      const [villageRes, householdsRes] = await Promise.all([
-        session.village_id
-          ? supabase.from("villages").select("*").eq("id", session.village_id).maybeSingle()
-          : Promise.resolve({ data: null, error: null }),
-        supabase
-          .from("households")
-          .select(
-            "id, household_no, head_name, landmark, phone, members(id, household_id, name, sex, date_of_birth, age_years, relation_to_head, residence_status, is_pregnant, lmp_date)"
-          )
-          .eq("village_id", session.village_id ?? "")
-          .order("household_no"),
-      ]);
-      const err = villageRes.error ?? householdsRes.error;
-      if (err) {
-        setError({ missing: MISSING_TABLE_CODES.has(err.code), message: err.message });
-        return;
+      try {
+        // Online: refreshes the copy kept on the phone. Offline: reads it.
+        const v = await loadVillage(session.village_id ?? "", session.id);
+        setData({ village: v.village, households: v.households as unknown as Household[] });
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        setError({ missing: /schema cache|does not exist/i.test(message), message });
       }
-      setData({ village: villageRes.data as Village | null, households: householdsRes.data as Household[] });
     })();
   }, [router]);
 
@@ -131,9 +123,11 @@ function HomeContent() {
             </p>
           )}
 
+          <SyncStatus />
+
           {saved && (
             <p role="status" className="mb-4 rounded-xl bg-teal-700 p-3 font-medium text-white">
-              Form submitted · फ़ॉर्म जमा हो गया
+              {saved === "phone" ? "Saved on the phone; it will be sent when there is network · फ़ोन में सेव, नेटवर्क आने पर भेजा जाएगा" : "Form submitted · फ़ॉर्म जमा हो गया"}
               {earned > 0 && <span className="block text-sm font-normal">Incentive logged: ₹{earned}</span>}
             </p>
           )}
@@ -144,11 +138,11 @@ function HomeContent() {
 
           {user.role === "asha" && (
             <div className="mb-6 grid grid-cols-3 gap-2">
-              <Link href="/form/F1" className="rounded-xl border border-teal-700 bg-teal-50 p-3 text-center font-medium text-teal-900">
+              <Link href={formUrl("F1")} className="rounded-xl border border-teal-700 bg-teal-50 p-3 text-center font-medium text-teal-900">
                 + New house
                 <span className="block text-sm font-normal">नया घर</span>
               </Link>
-              <Link href="/form/F14" className="rounded-xl border border-teal-700 bg-teal-50 p-3 text-center font-medium text-teal-900">
+              <Link href={formUrl("F14")} className="rounded-xl border border-teal-700 bg-teal-50 p-3 text-center font-medium text-teal-900">
                 Village meeting
                 <span className="block text-sm font-normal">गाँव की बैठक</span>
               </Link>
@@ -163,7 +157,7 @@ function HomeContent() {
           <ul className="space-y-2">
             {data.households.map((h) => (
               <li key={h.id}>
-                <Link href={`/household/${h.id}`} className="block rounded-xl border border-slate-200 bg-white p-3 shadow-sm active:bg-teal-50">
+                <Link href={householdUrl(h.id)} className="block rounded-xl border border-slate-200 bg-white p-3 shadow-sm active:bg-teal-50">
                   <span className="flex items-center justify-between">
                     <span className="font-semibold">
                       {h.household_no}. {h.head_name}

@@ -88,7 +88,8 @@ export async function synthesizeSpeech(text: string, voiceName = "Kore") {
     async (m, signal) => {
       const r = await getClient().models.generateContent({
         model: m,
-        contents: [{ parts: [{ text: `Say clearly and kindly, in the same language: ${text}` }] }],
+        // Only the words to speak: TTS models read any instruction text out loud.
+        contents: [{ parts: [{ text }] }],
         config: { abortSignal: signal, responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } },
       });
       const part = r.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);

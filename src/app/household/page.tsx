@@ -1,16 +1,25 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { loadSession } from "@/lib/session";
 import { loadHousehold, type HouseholdRow } from "@/lib/data";
 import { describeAge, weeksPregnant } from "@/lib/age";
 import { formsForMember } from "@/forms/registry";
 import { PageHeader } from "@/components/PageHeader";
+import { formUrl, memberUrl } from "@/lib/routes";
 
-export default function HouseholdPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export default function HouseholdPage() {
+  return (
+    <Suspense fallback={null}>
+      <HouseholdPageContent />
+    </Suspense>
+  );
+}
+
+function HouseholdPageContent() {
+  const id = useSearchParams().get("id") ?? "";
   const router = useRouter();
   const [household, setHousehold] = useState<HouseholdRow | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +45,7 @@ export default function HouseholdPage({ params }: { params: Promise<{ id: string
       {household && (
         <>
           <Link
-            href={`/form/F1?household=${household.id}`}
+            href={formUrl("F1", { household: household.id })}
             className="mb-6 block rounded-xl border border-teal-700 bg-teal-50 p-4"
           >
             <span className="block font-semibold text-teal-900">Household and family folder (F1)</span>
@@ -54,7 +63,7 @@ export default function HouseholdPage({ params }: { params: Promise<{ id: string
               return (
                 <li key={m.id}>
                   <Link
-                    href={`/member/${m.id}`}
+                    href={memberUrl(m.id)}
                     className={`block rounded-xl border border-slate-200 bg-white p-3 shadow-sm ${deceased ? "opacity-60" : ""}`}
                   >
                     <span className="flex items-center justify-between">

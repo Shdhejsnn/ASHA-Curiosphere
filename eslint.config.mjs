@@ -18,6 +18,8 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // third-party runtime files copied from node_modules
+      "public/ort/**",
     ],
   },
 ];
