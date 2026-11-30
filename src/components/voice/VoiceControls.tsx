@@ -4,11 +4,13 @@ import { useState } from "react";
 import { CircleAlert, CloudOff, Loader2, Mic, MessageSquareQuote, SkipForward, Sparkles, Square, Volume2, X } from "lucide-react";
 import type { Question, VoiceState } from "./useVoiceFill";
 import { MAX_SECONDS } from "./useVoiceFill";
+import { useLang } from "@/lib/i18n";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** The big round mic in the bottom bar: the one thing she always looks for. */
 export function MicButton({ state, onStart, onStop }: { state: VoiceState; onStart: () => void; onStop: () => void }) {
+  const { t } = useLang();
   const recording = state.phase === "recording";
   const busy = state.phase === "processing";
   return (
@@ -17,7 +19,7 @@ export function MicButton({ state, onStart, onStop }: { state: VoiceState; onSta
         type="button"
         onClick={recording ? onStop : onStart}
         disabled={busy}
-        aria-label={recording ? "Stop recording" : "Speak to fill the form"}
+        aria-label={recording ? t("Stop recording", "रिकॉर्डिंग रोकें") : t("Speak to fill the form", "बोलकर फ़ॉर्म भरें")}
         className={`relative isolate grid h-16 w-16 place-items-center rounded-full text-white shadow-[var(--shadow-float)] transition active:scale-95 disabled:opacity-60 ${
           recording ? "voice-ring bg-red-600" : "bg-voice"
         }`}
@@ -31,7 +33,7 @@ export function MicButton({ state, onStart, onStop }: { state: VoiceState; onSta
         )}
       </button>
       <span className="mt-1 text-xs font-bold text-ink-soft" aria-hidden>
-        {recording ? mmss(state.seconds) : busy ? "…" : "बोलें"}
+        {recording ? mmss(state.seconds) : busy ? "…" : t("Speak", "बोलें")}
       </span>
     </div>
   );
@@ -74,6 +76,7 @@ export function VoiceStatus({
   labelFor: (id: string) => string;
 }) {
   const [showTranscript, setShowTranscript] = useState(false);
+  const { t } = useLang();
 
   if (state.phase === "idle" && !state.transcript && !state.error) {
     return (
@@ -83,11 +86,13 @@ export function VoiceStatus({
             <Sparkles className="h-5 w-5" />
           </span>
           <div className="text-sm">
-            <p className="text-base font-bold">Just speak the visit</p>
+            <p className="text-base font-bold">{t("Just speak the visit", "बस भ्रमण के बारे में बोलिए")}</p>
             <p className="text-white/90">
-              Press the <span className="font-semibold">mic</span> and say it in your own words. The form fills itself; check it and press Submit.
+              {t(
+                "Press the mic and say it in your own words. The form fills itself; check it and press Submit.",
+                "माइक दबाएँ और अपनी भाषा में बताइए। फ़ॉर्म अपने आप भरेगा; जाँचकर जमा करें।"
+              )}
             </p>
-            <p className="mt-1.5 text-white/85">माइक दबाएँ और अपनी भाषा में बताइए। फ़ॉर्म अपने आप भरेगा।</p>
           </div>
         </div>
       </div>
@@ -105,19 +110,19 @@ export function VoiceStatus({
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75 motion-reduce:animate-none" />
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-600" />
                 </span>
-                {state.answering ? "Listening for the answer…" : "Listening…"}
+                {state.answering ? t("Listening for the answer…", "जवाब सुन रहे हैं…") : t("Listening…", "सुन रहे हैं…")}
               </p>
-              <p className="text-sm text-ink-faint">{state.answering ? "जवाब सुन रहे हैं…" : "सुन रहे हैं… बोलकर स्टॉप दबाएँ"}</p>
+              <p className="text-sm text-ink-faint">{t("Press stop when you finish.", "बोलकर स्टॉप दबाएँ।")}</p>
             </div>
             <LevelBars level={state.level} />
           </div>
           <div className="mt-3 flex items-center justify-between text-xs text-ink-soft">
             <span>
               {mmss(state.seconds)} / {mmss(MAX_SECONDS)}
-              {state.seconds > MAX_SECONDS - 30 && <span className="ml-2 font-bold text-red-700">Stopping soon</span>}
+              {state.seconds > MAX_SECONDS - 30 && <span className="ml-2 font-bold text-red-700">{t("Stopping soon", "जल्द रुकेगा")}</span>}
             </span>
             <button type="button" onClick={onCancel} className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2 font-semibold text-ink-soft hover:bg-canvas">
-              <X className="h-4 w-4" aria-hidden /> Cancel · रद्द करें
+              <X className="h-4 w-4" aria-hidden /> {t("Cancel", "रद्द करें")}
             </button>
           </div>
         </div>
@@ -129,8 +134,7 @@ export function VoiceStatus({
             <Loader2 className="h-5 w-5 animate-spin" />
           </span>
           <div>
-            <p className="font-bold">Understanding and filling the form…</p>
-            <p className="text-sm text-ink-faint">समझकर फ़ॉर्म भर रहे हैं…</p>
+            <p className="font-bold">{t("Understanding and filling the form…", "समझकर फ़ॉर्म भर रहे हैं…")}</p>
           </div>
         </div>
       )}
@@ -154,14 +158,13 @@ export function VoiceStatus({
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-100" aria-hidden>
                 <Sparkles className="h-4 w-4" />
               </span>
-              Filled {state.filled.length} {state.filled.length === 1 ? "field" : "fields"}
-              <span className="font-normal text-ink-faint">· {state.filled.length} भरे</span>
+              {t(`Filled ${state.filled.length} ${state.filled.length === 1 ? "field" : "fields"}`, `${state.filled.length} खाने भरे`)}
             </p>
           </div>
           <div className="mt-3 flex gap-2">
             {state.filled.length > 0 && (
               <button type="button" onClick={onReadBack} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-canvas font-semibold text-ink ring-1 ring-line">
-                <Volume2 className="h-4 w-4" aria-hidden /> Read back · सुनें
+                <Volume2 className="h-4 w-4" aria-hidden /> {t("Read back", "सुनें")}
               </button>
             )}
             <button
@@ -170,13 +173,13 @@ export function VoiceStatus({
               aria-expanded={showTranscript}
               className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-canvas font-semibold text-ink ring-1 ring-line"
             >
-              <MessageSquareQuote className="h-4 w-4" aria-hidden /> {showTranscript ? "Hide" : "What I heard"}
+              <MessageSquareQuote className="h-4 w-4" aria-hidden /> {showTranscript ? t("Hide", "छिपाएँ") : t("What I heard", "क्या सुना")}
             </button>
           </div>
           {state.offline && (
             <p className="mt-3 flex items-start gap-2 rounded-xl bg-ink p-3 text-white">
               <CloudOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-              <span>Filled on the phone without network: please check each yellow field. · बिना नेटवर्क फ़ोन पर भरा: हर पीला खाना जाँचें।</span>
+              <span>{t("Filled on the phone without network: please check each yellow field.", "बिना नेटवर्क फ़ोन पर भरा: हर पीला खाना जाँचें।")}</span>
             </p>
           )}
           {showTranscript && <p className="mt-3 whitespace-pre-wrap rounded-xl border-l-4 border-voice-500 bg-indigo-50/60 p-3 italic text-ink">“{state.transcript}”</p>}
@@ -184,7 +187,7 @@ export function VoiceStatus({
             <ul className="mt-3 space-y-1 rounded-xl bg-saffron-50 p-3 text-saffron-700">
               {state.rejected.map((r) => (
                 <li key={r.id}>
-                  Heard “{String(r.value)}” for {labelFor(r.id)}, but it is {r.reason}. Please check. · कृपया जाँचें।
+                  {t(`Heard “${String(r.value)}” for ${labelFor(r.id)}, but it is ${r.reason}. Please check.`, `${labelFor(r.id)} के लिए “${String(r.value)}” सुना, पर यह ${r.reason} है। कृपया जाँचें।`)}
                 </li>
               ))}
             </ul>
@@ -194,9 +197,8 @@ export function VoiceStatus({
 
       {state.question && (state.phase === "asking" || (state.phase === "recording" && state.answering) || state.phase === "processing") && (
         <div className="rounded-[var(--radius-card)] border-2 border-saffron-400 bg-saffron-50 p-4 shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-wider text-saffron-700">Still needed · अभी चाहिए</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-saffron-700">{t("Still needed", "अभी चाहिए")}</p>
           <p className="mt-1 text-xl font-bold leading-snug text-ink">{state.question.text}</p>
-          <p className="text-sm text-ink-soft">{state.question.field.label.en}</p>
           {state.phase === "asking" && (
             <div className="mt-3 flex gap-2">
               <button
@@ -204,16 +206,16 @@ export function VoiceStatus({
                 onClick={() => state.question && onAnswer(state.question)}
                 className="bg-voice inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl font-semibold text-white shadow-sm active:scale-[0.98]"
               >
-                <Mic className="h-5 w-5" aria-hidden /> Answer · जवाब दें
+                <Mic className="h-5 w-5" aria-hidden /> {t("Answer", "जवाब दें")}
               </button>
               <button type="button" onClick={onSkip} className="inline-flex min-h-12 items-center gap-1 rounded-2xl bg-white px-4 font-semibold ring-1 ring-line">
-                <SkipForward className="h-4 w-4" aria-hidden /> Skip
+                <SkipForward className="h-4 w-4" aria-hidden /> {t("Skip", "छोड़ें")}
               </button>
             </div>
           )}
           {state.phase === "recording" && state.answering && (
             <button type="button" onClick={onStopAnswer} className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-red-600 font-semibold text-white">
-              <Square className="h-4 w-4 fill-current" aria-hidden /> Done · हो गया
+              <Square className="h-4 w-4 fill-current" aria-hidden /> {t("Done", "हो गया")}
             </button>
           )}
         </div>

@@ -293,8 +293,19 @@ export function transcriptionVocabulary(fields: FieldDef[]): string[] {
   return [...words].slice(0, 120);
 }
 
-/** Spoken follow-up question for a field, in Hindi (the label is already the form's own wording). */
-export function questionFor(field: FieldDef): string {
+/** Spoken follow-up question for a field, in the app's language (Hindi by default). */
+export function questionFor(field: FieldDef, lang: "en" | "hi" = "hi"): string {
+  if (lang === "en") {
+    const label = field.label.en.replace(/\s*\(.*?\)\s*/g, " ").trim();
+    if (field.type === "yesno" || field.type === "yesno_na") return `${label}? Yes or no?`;
+    if (field.type === "number") return `What is the ${label.toLowerCase()}${field.unit ? ` (${field.unit})` : ""}?`;
+    if (field.type === "date") return `What is the ${label.toLowerCase()}?`;
+    if (field.type === "select" || field.type === "multiselect") {
+      const opts = (field.options ?? []).slice(0, 4).map((o) => o.label.en).join(", ");
+      return `${label}? (${opts})`;
+    }
+    return `Please tell: ${label.toLowerCase()}.`;
+  }
   const label = field.label.hi.replace(/\s*\(.*?\)\s*/g, " ").trim();
   if (field.type === "yesno" || field.type === "yesno_na") return `${label}? हाँ या नहीं?`;
   if (field.type === "number") return `${label} कितना है${field.unit ? ` (${field.unit})` : ""}?`;

@@ -6,6 +6,7 @@ import { memberUrl } from "@/lib/routes";
 import { evaluateRules } from "@/rules/danger";
 import { acknowledgeAlert, alertsForRole, closeAlert, isEscalated, type SupervisorData } from "@/lib/supervisor";
 import type { AppUser, Role } from "@/lib/types";
+import { useLang } from "@/lib/i18n";
 
 const OUTCOMES = [
   ["reached_facility", "Reached facility", "अस्पताल पहुँचे"],
@@ -16,10 +17,10 @@ const OUTCOMES = [
   ["died", "Died", "मृत्यु"],
 ] as const;
 
-const DECISION: Record<string, string> = {
-  referred: "ASHA referred",
-  already_at_facility: "Already at facility",
-  refused: "Family refused",
+const DECISION: Record<string, { en: string; hi: string }> = {
+  referred: { en: "ASHA referred", hi: "आशा ने रेफ़र किया" },
+  already_at_facility: { en: "Already at facility", hi: "पहले से अस्पताल में" },
+  refused: { en: "Family refused", hi: "परिवार ने मना किया" },
 };
 
 export function timeAgo(iso: string, now = Date.now()): string {
@@ -37,6 +38,7 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
   const [closing, setClosing] = useState<string | null>(null);
   const [showClosed, setShowClosed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { t, pick } = useLang();
   const now = Date.now();
   const subsById = new Map(data.submissions.map((s) => [s.id, s]));
   const ashaName = (id: string) => data.ashas.find((a) => a.id === id)?.name ?? "ASHA";
@@ -77,7 +79,7 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
   return (
     <div>
       {error && <p className="mb-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900">{error}</p>}
-      {open.length === 0 && <p className="rounded-xl bg-white p-4 text-ink-soft">No open alerts. · कोई खुला अलर्ट नहीं।</p>}
+      {open.length === 0 && <p className="rounded-xl bg-white p-4 text-ink-soft">{t("No open alerts.", "कोई खुला अलर्ट नहीं।")}</p>}
       <ul className="space-y-3">
         {open.map((a) => {
           const person = a.member_id ? data.people.get(a.member_id) : undefined;
@@ -89,14 +91,14 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className={`text-xs font-bold uppercase tracking-wide ${red ? "text-red-800" : "text-saffron-700"}`}>
-                    {red ? "Danger" : "High risk"}
-                    {escalated && " · escalated to MO"}
-                    {a.status === "acknowledged" && " · acknowledged"}
+                    {red ? t("Danger", "ख़तरा") : t("High risk", "उच्च जोखिम")}
+                    {escalated && ` · ${t("escalated to MO", "एमओ को भेजा गया")}`}
+                    {a.status === "acknowledged" && ` · ${t("acknowledged", "देख लिया")}`}
                   </p>
                   <p className="text-lg font-semibold">
                     {a.member_id ? (
                       <Link href={memberUrl(a.member_id)} className="underline">
-                        {person?.name ?? "Person"}
+                        {person?.name ?? t("Person", "व्यक्ति")}
                       </Link>
                     ) : (
                       "—"
@@ -112,21 +114,20 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
                       a.referral_decision ? "bg-white text-ink" : "bg-red-700 text-white"
                     }`}
                   >
-                    {a.referral_decision ? DECISION[a.referral_decision] ?? a.referral_decision : "No referral yet"}
+                    {a.referral_decision ? pick(DECISION[a.referral_decision]) || a.referral_decision : t("No referral yet", "अभी रेफ़रल नहीं")}
                   </span>
                 )}
               </div>
               <ul className="mt-2 space-y-1 text-sm">
                 {(reasons ?? [{ id: "x", reason: { en: a.reason, hi: "" }, action: { en: "", hi: "" } }]).map((h) => (
                   <li key={h.id + h.reason.en}>
-                    <span className="font-medium">{h.reason.en}</span>
-                    {h.reason.hi && <span className="text-ink-soft"> · {h.reason.hi}</span>}
-                    {h.action.en && <span className="block text-ink-soft">→ {h.action.en}</span>}
+                    <span className="font-medium">{pick(h.reason)}</span>
+                    {h.action.en && <span className="block text-ink-soft">→ {pick(h.action)}</span>}
                   </li>
                 ))}
               </ul>
-              {a.referral_decision === "refused" && a.refusal_reason && <p className="mt-1 text-sm">Refusal reason: “{a.refusal_reason}”</p>}
-              {a.referral_facility && <p className="mt-1 text-sm">Facility: {a.referral_facility}</p>}
+              {a.referral_decision === "refused" && a.refusal_reason && <p className="mt-1 text-sm">{t("Refusal reason", "मना करने का कारण")}: “{a.refusal_reason}”</p>}
+              {a.referral_facility && <p className="mt-1 text-sm">{t("Facility", "अस्पताल")}: {a.referral_facility}</p>}
 
               <div className="mt-3 flex flex-wrap gap-2">
                 {(a.status === "open" || a.status === "escalated") && (
@@ -136,16 +137,16 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
                     onClick={() => act(a.id, () => acknowledgeAlert(a.id, user.id))}
                     className="rounded-xl bg-slate-900 min-h-11 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
                   >
-                    Acknowledge
+                    {t("Acknowledge", "देख लिया")}
                   </button>
                 )}
                 {ashaPhone(a.asha_id) && (
                   <a href={`tel:${ashaPhone(a.asha_id)}`} className="rounded-xl border border-slate-400 bg-white min-h-11 px-3 py-2 text-sm">
-                    📞 Call ASHA
+                    {t("Call ASHA", "आशा को कॉल करें")}
                   </a>
                 )}
                 <button type="button" onClick={() => setClosing(closing === a.id ? null : a.id)} className="rounded-xl border border-slate-400 bg-white min-h-11 px-3 py-2 text-sm">
-                  Record outcome
+                  {t("Record outcome", "परिणाम दर्ज करें")}
                 </button>
               </div>
               {closing === a.id && (
@@ -158,8 +159,7 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
                       onClick={() => act(a.id, () => closeAlert(a.id, user.id, value)).then(() => setClosing(null))}
                       className="rounded-xl border border-line bg-white px-2 py-2 text-left text-sm disabled:opacity-50"
                     >
-                      {en}
-                      <span className="block text-xs text-ink-faint">{hi}</span>
+                      {t(en, hi)}
                     </button>
                   ))}
                 </div>
@@ -172,13 +172,13 @@ export function AlertsTab({ user, data, onChanged }: { user: AppUser; data: Supe
       {closed.length > 0 && (
         <div className="mt-6">
           <button type="button" onClick={() => setShowClosed((v) => !v)} className="text-sm font-medium text-brand-800 underline">
-            {showClosed ? "Hide" : "Show"} {closed.length} closed
+            {showClosed ? t(`Hide ${closed.length} closed`, `${closed.length} बंद छिपाएँ`) : t(`Show ${closed.length} closed`, `${closed.length} बंद दिखाएँ`)}
           </button>
           {showClosed && (
             <ul className="mt-2 space-y-1 text-sm text-ink-soft">
               {closed.map((a) => (
                 <li key={a.id} className="rounded-xl bg-white p-2">
-                  {(a.member_id && data.people.get(a.member_id)?.name) || "—"} · {a.reason} · outcome: {a.outcome ?? "—"}
+                  {(a.member_id && data.people.get(a.member_id)?.name) || "—"} · {a.reason} · {t("outcome", "परिणाम")}: {a.outcome ?? "—"}
                 </li>
               ))}
             </ul>

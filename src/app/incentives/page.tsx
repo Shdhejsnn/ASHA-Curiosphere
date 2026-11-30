@@ -9,9 +9,11 @@ import { RATES } from "@/rules/incentives";
 import { BottomNav } from "@/components/BottomNav";
 import { BadgeCheck, ChevronLeft, ChevronRight, Wallet } from "lucide-react";
 import { EmptyState, ListSkeleton, Notice, SectionTitle, Skeleton } from "@/components/ui";
+import { useLang } from "@/lib/i18n";
+import { LangToggle } from "@/components/LangToggle";
 
 const monthStart = (d: Date) => `${localDateISO(d).slice(0, 7)}-01`;
-const monthLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+const monthLabel = (iso: string, lang: "en" | "hi") => new Date(`${iso}T00:00:00`).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { month: "long", year: "numeric" });
 const RATE_HI = Object.fromEntries(Object.values(RATES).map((r) => [r.code, r.hi]));
 
 export default function IncentivesPage() {
@@ -19,6 +21,7 @@ export default function IncentivesPage() {
   const [month, setMonth] = useState(() => monthStart(new Date()));
   const [rows, setRows] = useState<IncentiveRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { t, lang } = useLang();
 
   useEffect(() => {
     const session = loadSession();
@@ -56,38 +59,43 @@ export default function IncentivesPage() {
   return (
     <div className="min-h-screen pb-32">
       <main className="mx-auto max-w-md px-4 pt-5">
-        <h1 className="text-2xl font-extrabold tracking-tight">Earnings</h1>
-        <p className="mb-4 text-sm text-ink-faint">मेरी प्रोत्साहन राशि</p>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight">{t("Earnings", "कमाई")}</h1>
+            <p className="text-sm text-ink-faint">{t("Your incentives", "मेरी प्रोत्साहन राशि")}</p>
+          </div>
+          <LangToggle />
+        </div>
 
         <section className="bg-hero relative overflow-hidden rounded-[var(--radius-card)] p-5 text-white shadow-[var(--shadow-float)]">
           <div aria-hidden className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-saffron-400/25 blur-2xl" />
           <div className="relative flex items-center justify-between">
-            <button type="button" onClick={() => shift(-1)} className="grid h-11 w-11 place-items-center rounded-xl bg-white/15 active:scale-95" aria-label="Previous month">
+            <button type="button" onClick={() => shift(-1)} className="grid h-11 w-11 place-items-center rounded-xl bg-white/15 active:scale-95" aria-label={t("Previous month", "पिछला महीना")}>
               <ChevronLeft className="h-5 w-5" aria-hidden />
             </button>
-            <p className="font-semibold">{monthLabel(month)}</p>
+            <p className="font-semibold">{monthLabel(month, lang)}</p>
             <button
               type="button"
               onClick={() => shift(1)}
               disabled={month >= monthStart(new Date())}
               className="grid h-11 w-11 place-items-center rounded-xl bg-white/15 active:scale-95 disabled:opacity-30"
-              aria-label="Next month"
+              aria-label={t("Next month", "अगला महीना")}
             >
               <ChevronRight className="h-5 w-5" aria-hidden />
             </button>
           </div>
-          <p className="relative mt-4 text-sm text-white/85">Logged from your forms · फ़ॉर्म से दर्ज</p>
+          <p className="relative mt-4 text-sm text-white/85">{t("Logged from your forms", "आपके फ़ॉर्म से दर्ज")}</p>
           {rows ? <p className="relative text-5xl font-extrabold tracking-tight">₹{total.toLocaleString("en-IN")}</p> : <Skeleton className="relative mt-1 h-12 w-40 opacity-30" />}
           {rows && (
             <div className="relative mt-3 flex flex-wrap gap-2 text-xs font-semibold">
-              <span className="rounded-full bg-white/15 px-3 py-1">{rows.length} activities</span>
+              <span className="rounded-full bg-white/15 px-3 py-1">{t(`${rows.length} activities`, `${rows.length} काम`)}</span>
               <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1">
-                <BadgeCheck className="h-3.5 w-3.5" aria-hidden /> ₹{verifiedTotal.toLocaleString("en-IN")} verified
+                <BadgeCheck className="h-3.5 w-3.5" aria-hidden /> ₹{verifiedTotal.toLocaleString("en-IN")} {t("verified", "जाँचा गया")}
               </span>
             </div>
           )}
         </section>
-        <p className="mb-5 mt-2 text-xs text-ink-faint">Fixed monthly routine amounts are paid separately.</p>
+        <p className="mb-5 mt-2 text-xs text-ink-faint">{t("Fixed monthly routine amounts are paid separately.", "तय मासिक राशि अलग से मिलती है।")}</p>
 
         {error && <Notice tone="danger">{error}</Notice>}
         {!rows && !error && <ListSkeleton rows={3} />}
@@ -101,8 +109,7 @@ export default function IncentivesPage() {
                 <li key={code} className="card p-3.5">
                   <div className="flex items-start justify-between gap-3">
                     <span className="min-w-0">
-                      <span className="block font-semibold leading-tight">{g.description}</span>
-                      <span className="block text-sm text-ink-faint">{RATE_HI[code] ?? ""}</span>
+                      <span className="block font-semibold leading-tight">{lang === "hi" ? RATE_HI[code] ?? g.description : g.description}</span>
                     </span>
                     <span className="shrink-0 text-lg font-extrabold text-brand-800">₹{g.amount.toLocaleString("en-IN")}</span>
                   </div>
@@ -111,16 +118,18 @@ export default function IncentivesPage() {
                   </div>
                   <p className="mt-1.5 flex flex-wrap gap-x-2 text-xs text-ink-faint">
                     <span>× {g.count}</span>
-                    {g.verified > 0 && <span className="font-semibold text-brand-700">✓ {g.verified} verified</span>}
-                    {g.rejected > 0 && <span className="font-semibold text-red-700">✕ {g.rejected} rejected</span>}
+                    {g.verified > 0 && <span className="font-semibold text-brand-700">✓ {g.verified} {t("verified", "जाँचे गए")}</span>}
+                    {g.rejected > 0 && <span className="font-semibold text-red-700">✕ {g.rejected} {t("rejected", "अस्वीकार")}</span>}
                     {g.ref && <span>NHM Annexure I, {g.ref}</span>}
                   </p>
                 </li>
               ))}
             </ul>
             <p className="mt-6 text-xs text-ink-faint">
-              National rates from NHM &quot;ASHA Incentives, Annexure I, 2025-26&quot;. Your state may pay different amounts. Claims are checked by your
-              ASHA Facilitator or ANM before payment.
+              {t(
+                "National rates from NHM “ASHA Incentives, Annexure I, 2025-26”. Your state may pay different amounts. Claims are checked by your ASHA Facilitator or ANM before payment.",
+                "दरें एनएचएम “आशा प्रोत्साहन, अनुलग्नक I, 2025-26” से। आपका राज्य अलग राशि दे सकता है। भुगतान से पहले आशा संगिनी या एएनएम दावों की जाँच करती हैं।"
+              )}
             </p>
           </>
         )}

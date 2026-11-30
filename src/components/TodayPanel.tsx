@@ -9,11 +9,12 @@ import { speak, stopSpeaking } from "@/lib/speak";
 import { alertUrl, formUrl, memberUrl } from "@/lib/routes";
 import { CalendarCheck, ChevronRight, CircleAlert, Clock, RotateCcw, Square, TriangleAlert, Volume2 } from "lucide-react";
 import { Badge, Skeleton } from "@/components/ui";
+import { useLang } from "@/lib/i18n";
 
-const STATUS: Record<DueItem["status"], { tone: "red" | "brand" | "neutral"; label: string; Icon: typeof Clock }> = {
-  overdue: { tone: "red", label: "Overdue · देर", Icon: CircleAlert },
-  today: { tone: "brand", label: "Today · आज", Icon: CalendarCheck },
-  soon: { tone: "neutral", label: "Soon · जल्द", Icon: Clock },
+const STATUS: Record<DueItem["status"], { tone: "red" | "brand" | "neutral"; label: { en: string; hi: string }; Icon: typeof Clock }> = {
+  overdue: { tone: "red", label: { en: "Overdue", hi: "देर" }, Icon: CircleAlert },
+  today: { tone: "brand", label: { en: "Today", hi: "आज" }, Icon: CalendarCheck },
+  soon: { tone: "neutral", label: { en: "Soon", hi: "जल्द" }, Icon: Clock },
 };
 
 /** Today's work for the ASHA, in priority order, with the spoken morning briefing. */
@@ -22,6 +23,7 @@ export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; asha
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
   const [showAll, setShowAll] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const { t, pick, lang } = useLang();
 
   useEffect(() => {
     Promise.all([loadSubmissions({ ashaId }), loadAlerts({ ashaId, openOnly: true })]).then(
@@ -39,7 +41,7 @@ export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; asha
     const byMember = new Map<string, SubmissionRow[]>();
     for (const s of subs) if (s.member_id) byMember.set(s.member_id, [...(byMember.get(s.member_id) ?? []), s]);
     const today = new Date();
-    const lite = alerts.map((a) => ({ id: a.id, member_id: a.member_id, level: a.level, reason: a.details?.[0]?.reason.hi ?? a.reason, status: a.status, created_at: a.created_at }));
+    const lite = alerts.map((a) => ({ id: a.id, member_id: a.member_id, level: a.level, reason: a.details?.[0]?.reason[lang] ?? a.reason, status: a.status, created_at: a.created_at }));
     const names = new Map(members.map((m) => [m.id, m.name]));
     const returned: DueItem[] = subs
       .filter((s) => s.status === "returned" && s.member_id)
@@ -53,11 +55,11 @@ export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; asha
         priority: 1,
       }));
     return sortDue([...returned, ...members.flatMap((m) => dueForMember(m, byMember.get(m.id) ?? [], lite, today))]);
-  }, [subs, alerts, members]);
+  }, [subs, alerts, members, lang]);
 
   if (!subs)
     return (
-      <div className="card mb-4 space-y-3 p-4" role="status" aria-label="Loading today's visits">
+      <div className="card mb-4 space-y-3 p-4" role="status" aria-label={t("Loading today's visits", "आज के काम लोड हो रहे हैं")}>
         <Skeleton className="h-6 w-32" />
         <Skeleton className="h-14" />
         <Skeleton className="h-14" />
@@ -74,10 +76,10 @@ export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; asha
       <div className="flex items-center justify-between gap-3 p-4 pb-2">
         <div>
           <h2 id="today-heading" className="text-lg font-bold leading-tight">
-            Today&apos;s visits <span className="text-sm font-normal text-ink-faint">· आज के काम</span>
+            {t("Today's visits", "आज के काम")}
           </h2>
           <p className="text-sm text-ink-faint">
-            {urgent.length} visits{cbac.length ? ` + ${cbac.length} CBAC` : ""}
+            {t(`${urgent.length} visits`, `${urgent.length} भ्रमण`)}{cbac.length ? ` + ${cbac.length} ${t("CBAC", "सीबैक")}` : ""}
           </p>
         </div>
         <button
@@ -90,13 +92,13 @@ export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; asha
               return;
             }
             setSpeaking(true);
-            await speak(briefingText(ashaName, items));
+            await speak(briefingText(ashaName, items, 5, lang));
             setSpeaking(false);
           }}
           className={`relative inline-flex min-h-12 shrink-0 items-center gap-2 rounded-2xl px-4 font-semibold text-white shadow-sm ${speaking ? "bg-ink" : "bg-voice"}`}
         >
           {speaking ? <Square className="h-4 w-4 fill-current" aria-hidden /> : <Volume2 className="h-5 w-5" aria-hidden />}
-          {speaking ? "Stop" : "Briefing · सुनें"}
+          {speaking ? t("Stop", "रोकें") : t("Briefing", "सुनें")}
         </button>
       </div>
 
@@ -125,13 +127,12 @@ export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; asha
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{it.memberName}</span>
-                  <span className={`block truncate text-sm ${isAlert ? "font-semibold text-red-700" : isReturned ? "font-medium text-saffron-700" : "text-ink-soft"}`}>{it.title.en}</span>
-                  <span className="block truncate text-xs text-ink-faint">{it.title.hi}</span>
+                  <span className={`block truncate text-sm ${isAlert ? "font-semibold text-red-700" : isReturned ? "font-medium text-saffron-700" : "text-ink-soft"}`}>{pick(it.title)}</span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
                   <Badge tone={st.tone}>
                     <st.Icon className="h-3 w-3" aria-hidden />
-                    {st.label.split(" · ")[0]}
+                    {pick(st.label)}
                   </Badge>
                   <ChevronRight className="h-4 w-4 text-ink-faint" aria-hidden />
                 </span>
@@ -142,12 +143,12 @@ export function TodayPanel({ ashaId, ashaName, members }: { ashaId: string; asha
       </ul>
       {urgent.length > 6 && (
         <button type="button" onClick={() => setShowAll((v) => !v)} className="min-h-12 w-full border-t border-line text-sm font-semibold text-brand-700">
-          {showAll ? "Show fewer · कम दिखाएँ" : `Show all ${urgent.length} · सब देखें`}
+          {showAll ? t("Show fewer", "कम दिखाएँ") : t(`Show all ${urgent.length}`, `सभी ${urgent.length} देखें`)}
         </button>
       )}
       {urgent.length === 0 && (
         <p className="px-4 pb-4 text-ink-soft">
-          No urgent visits today. · आज कोई ज़रूरी भ्रमण नहीं।
+          {t("No urgent visits today.", "आज कोई ज़रूरी भ्रमण नहीं।")}
         </p>
       )}
     </section>

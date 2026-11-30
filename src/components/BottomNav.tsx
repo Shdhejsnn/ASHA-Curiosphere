@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CloudOff, House, Sun, Wallet } from "lucide-react";
+import { useLang } from "@/lib/i18n";
 
 const ITEMS = [
   { href: "/home", en: "Today", hi: "आज", Icon: Sun },
@@ -11,9 +12,10 @@ const ITEMS = [
   { href: "/offline", en: "Offline", hi: "ऑफ़लाइन", Icon: CloudOff },
 ];
 
-/** The ASHA's main navigation, at thumb reach, labelled in both languages. */
+/** The ASHA's main navigation, at thumb reach. */
 export function BottomNav() {
   const path = usePathname();
+  const { t } = useLang();
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-safe backdrop-blur-md">
       <ul className="mx-auto grid max-w-md grid-cols-4">
@@ -29,8 +31,7 @@ export function BottomNav() {
                 <span className={`grid h-8 w-14 place-items-center rounded-full transition ${active ? "bg-brand-100" : ""}`}>
                   <Icon className="h-5 w-5" aria-hidden strokeWidth={active ? 2.5 : 2} />
                 </span>
-                <span>{en}</span>
-                <span className="text-[11px] leading-none">{hi}</span>
+                <span>{t(en, hi)}</span>
               </Link>
             </li>
           );

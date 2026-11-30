@@ -10,6 +10,7 @@ import { loadHousehold, loadMember, loadSubmissions, type HouseholdRow, type Mem
 import { getForm, missingRequired, outOfRange, visibleFields, visibleSections } from "@/forms/registry";
 import { prefill } from "@/forms/prefill";
 import { readBackText } from "@/forms/readback";
+import { useLang } from "@/lib/i18n";
 import type { FieldDef, FormContext, Values } from "@/forms/types";
 import { submitForm } from "@/lib/submit";
 import { speak } from "@/lib/speak";
@@ -30,6 +31,7 @@ export default function FormPage() {
 
 function FormPageContent() {
   const router = useRouter();
+  const { t, pick, lang } = useLang();
   const search = useSearchParams();
   const code = search.get("code") ?? "";
   const form = getForm(code);
@@ -157,7 +159,7 @@ function FormPageContent() {
     .filter(([id, m]) => m.source === "voice" && m.confidence === "low" && visibleIds.has(id) && values[id] !== undefined)
     .map(([id]) => id);
   const fieldById = new Map<string, FieldDef>(form.sections.flatMap((s) => s.fields).map((f) => [f.id, f]));
-  const labelFor = (id: string) => fieldById.get(id)?.label.en ?? id;
+  const labelFor = (id: string) => pick(fieldById.get(id)?.label) || id;
   const back = memberId ? memberUrl(memberId) : householdId ? householdUrl(householdId) : "/home";
   const needsVisit = !!form.visits && !visit;
   const requiredVisible = loaded ? form.sections.flatMap((s) => s.fields).filter((f) => f.required && visibleIds.has(f.id)) : [];
@@ -197,15 +199,15 @@ function FormPageContent() {
     }
   }
 
-  const subject = member?.name ?? (household ? `${household.household_no}. ${household.head_name}` : form.subject === "household" ? "New household" : user?.name);
+  const subject = member?.name ?? (household ? `${household.household_no}. ${household.head_name}` : form.subject === "household" ? t("New household", "नया घर") : user?.name);
 
   return (
     <main className="mx-auto min-h-screen max-w-md px-4 pb-44">
-      <PageHeader back={back} title={form.title.en} subtitle={`${form.title.hi}${subject ? ` · ${subject}` : ""}`} />
+      <PageHeader back={back} title={pick(form.title)} subtitle={subject ?? undefined} />
 
       {form.visits && (
         <div className="mb-4">
-          <p className="mb-2 text-sm font-bold text-ink-soft">Which visit? · कौन-सा भ्रमण</p>
+          <p className="mb-2 text-sm font-bold text-ink-soft">{t("Which visit?", "कौन-सा भ्रमण?")}</p>
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
             {form.visits.map((v) => {
               const on = visit === v.value;
@@ -219,12 +221,12 @@ function FormPageContent() {
                   className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-4 text-sm font-semibold transition ${on ? "border-brand-700 bg-brand-700 text-white shadow-sm" : done ? "border-brand-200 bg-brand-50 text-brand-800" : "border-line bg-white text-ink"}`}
                 >
                   {done && <CircleCheck className="h-4 w-4" aria-label="done" />}
-                  {v.label.en}
+                  {pick(v.label)}
                 </button>
               );
             })}
           </div>
-          {needsVisit && <p className="mt-2 text-sm font-medium text-saffron-700">Choose which visit this is. · कौन-सा भ्रमण है, चुनें।</p>}
+          {needsVisit && <p className="mt-2 text-sm font-medium text-saffron-700">{t("Choose which visit this is.", "कौन-सा भ्रमण है, चुनें।")}</p>}
         </div>
       )}
 
@@ -237,7 +239,7 @@ function FormPageContent() {
           onCancel={voice.cancel}
           onDismissError={voice.dismissError}
           onReadBack={() => {
-            const text = readBackText(form.code, valuesRef.current, voice.state.filled, ctx);
+            const text = readBackText(form.code, valuesRef.current, voice.state.filled, ctx, lang);
             if (text) void speak(text);
           }}
           labelFor={labelFor}
@@ -247,22 +249,22 @@ function FormPageContent() {
       {showErrors && (missing.length > 0 || badRange.length > 0 || unsure.length > 0) && voice.state.phase !== "recording" && (
         <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
           <p className="mb-1 flex items-center gap-1.5 font-bold">
-            <CircleAlert className="h-4 w-4" aria-hidden /> Before you submit · जमा करने से पहले
+            <CircleAlert className="h-4 w-4" aria-hidden /> {t("Before you submit", "जमा करने से पहले")}
           </p>
           {missing.length > 0 && (
             <p>
-              <span className="font-semibold">Still empty · अभी खाली:</span> {missing.map((m) => m.label.en).join(", ")}
+              <span className="font-semibold">{t("Still empty", "अभी खाली")}:</span> {missing.map((m) => pick(m.label)).join(", ")}
             </p>
           )}
           {unsure.length > 0 && (
             <p className="mt-1">
-              <span className="font-semibold">Please check (yellow) · पीले वाले जाँचें:</span> {unsure.map(labelFor).join(", ")}
+              <span className="font-semibold">{t("Please check (yellow)", "पीले वाले जाँचें")}:</span> {unsure.map(labelFor).join(", ")}
             </p>
           )}
           {badRange.length > 0 && (
             <p className="mt-1">
-              <span className="font-semibold">Check value · मान जाँचें:</span>{" "}
-              {badRange.map((m) => `${m.label.en} (${m.min}-${m.max}${m.unit ? ` ${m.unit}` : ""})`).join(", ")}
+              <span className="font-semibold">{t("Check value", "मान जाँचें")}:</span>{" "}
+              {badRange.map((m) => `${pick(m.label)} (${m.min}-${m.max}${m.unit ? ` ${m.unit}` : ""})`).join(", ")}
             </p>
           )}
         </div>
@@ -290,7 +292,7 @@ function FormPageContent() {
 
       <p className="mt-6 flex items-center gap-1.5 text-xs text-ink-faint">
         <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        Official format:{" "}
+        {t("Official format", "सरकारी फ़ॉर्मेट")}:{" "}
         {form.source.url ? (
           <a className="underline" href={form.source.url} target="_blank" rel="noreferrer">
             {form.source.name}
@@ -307,7 +309,7 @@ function FormPageContent() {
               <div className="h-full rounded-full bg-brand-500 transition-[width] duration-500" style={{ width: `${Math.round((filledCount.done / filledCount.total) * 100)}%` }} />
             </div>
             <span>
-              {filledCount.done}/{filledCount.total} required
+              {filledCount.done}/{filledCount.total} {t("required", "ज़रूरी")}
             </span>
           </div>
         )}
@@ -322,7 +324,7 @@ function FormPageContent() {
             className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 self-start rounded-2xl bg-brand-700 text-lg font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-40"
           >
             {saving ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Send className="h-5 w-5" aria-hidden />}
-            {saving ? "Submitting…" : "Submit · जमा करें"}
+            {saving ? t("Submitting…", "जमा हो रहा है…") : t("Submit", "जमा करें")}
           </button>
         </div>
       </div>

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Noto_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
 import { OfflineAgent } from "@/components/OfflineAgent";
+import { LangProvider } from "@/lib/i18n";
 
 const notoSans = Noto_Sans({
   variable: "--font-noto-sans",
@@ -32,10 +33,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="hi">
+    <html lang="en">
       <body className={`${notoSans.variable} ${notoDevanagari.variable} antialiased`}>
-        <OfflineAgent />
-        {children}
+        <LangProvider>
+          <OfflineAgent />
+          {children}
+        </LangProvider>
       </body>
     </html>
   );

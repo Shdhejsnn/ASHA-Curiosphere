@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { useLang } from "@/lib/i18n";
 
 // Shared building blocks. Buttons are at least 48 px tall (touch target),
 // every status pairs colour with an icon or word, and focus is always visible.
@@ -77,13 +78,14 @@ export function Badge({ tone = "neutral", className, children }: { tone?: Tone; 
   return <span className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", TONE[tone], className)}>{children}</span>;
 }
 
-/** Heading with the Hindi line underneath, used for every section. */
-export function SectionTitle({ en, hi, action }: { en: string; hi?: string; action?: ReactNode }) {
+/** Section heading in the chosen language, with an optional note under it. */
+export function SectionTitle({ en, hi, note, action }: { en: string; hi?: string; note?: string; action?: ReactNode }) {
+  const { t } = useLang();
   return (
     <div className="mb-3 flex items-end justify-between gap-3">
       <div>
-        <h2 className="text-lg font-bold leading-tight text-ink">{en}</h2>
-        {hi && <p className="text-sm text-ink-faint">{hi}</p>}
+        <h2 className="text-lg font-bold leading-tight text-ink">{t(en, hi ?? en)}</h2>
+        {note && <p className="text-sm text-ink-faint">{note}</p>}
       </div>
       {action}
     </div>
@@ -106,11 +108,11 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
 }
 
 export function EmptyState({ icon, en, hi }: { icon: ReactNode; en: string; hi?: string }) {
+  const { t } = useLang();
   return (
     <div className="card flex flex-col items-center gap-2 px-6 py-8 text-center">
       <div className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-700">{icon}</div>
-      <p className="font-semibold text-ink">{en}</p>
-      {hi && <p className="text-sm text-ink-faint">{hi}</p>}
+      <p className="font-semibold text-ink">{t(en, hi ?? en)}</p>
     </div>
   );
 }

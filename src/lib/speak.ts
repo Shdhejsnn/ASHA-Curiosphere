@@ -39,7 +39,8 @@ function speakWithDevice(text: string): Promise<void> {
   return new Promise((resolve) => {
     if (typeof speechSynthesis === "undefined") return resolve();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "hi-IN";
+    // Hindi voice for Devanagari text, Indian English otherwise.
+    u.lang = /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
     u.rate = 0.95;
     u.onend = () => resolve();
     u.onerror = () => resolve();

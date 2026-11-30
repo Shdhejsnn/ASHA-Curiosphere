@@ -11,15 +11,16 @@ export function localDateISO(d: Date = new Date()): string {
 }
 
 // Human-friendly age for lists: days for newborns, months under 2 years, else years.
-export function describeAge(dateOfBirth: string | null, today = new Date()): string {
-  if (!dateOfBirth) return "age unknown";
+export function describeAge(dateOfBirth: string | null, today = new Date(), lang: "en" | "hi" = "en"): string {
+  const hi = lang === "hi";
+  if (!dateOfBirth) return hi ? "उम्र पता नहीं" : "age unknown";
   const dob = new Date(`${dateOfBirth}T00:00:00`);
   const days = Math.floor((today.getTime() - dob.getTime()) / 86_400_000);
-  if (days < 0) return "age unknown";
-  if (days <= 42) return `${days} days`;
+  if (days < 0) return hi ? "उम्र पता नहीं" : "age unknown";
+  if (days <= 42) return hi ? `${days} दिन` : `${days} days`;
   const months = completedMonths(dob, today);
-  if (months < 24) return `${months} months`;
-  return `${Math.floor(months / 12)} years`;
+  if (months < 24) return hi ? `${months} महीने` : `${months} months`;
+  return hi ? `${Math.floor(months / 12)} साल` : `${Math.floor(months / 12)} years`;
 }
 
 /** Whole calendar months between two dates (birthday-exact, unlike days / 30.44). */

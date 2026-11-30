@@ -8,6 +8,8 @@ import { ROLE_LABELS, type AppUser } from "@/lib/types";
 import { SetupNotice } from "@/components/SetupNotice";
 import { ChevronRight, Mic, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button, Notice, Skeleton } from "@/components/ui";
+import { useLang } from "@/lib/i18n";
+import { LangToggle } from "@/components/LangToggle";
 
 type LoadState =
   | { kind: "loading" }
@@ -24,6 +26,7 @@ export default function LoginPage() {
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const { t, pick } = useLang();
 
   useEffect(() => {
     const existing = loadSession();
@@ -68,7 +71,7 @@ export default function LoginPage() {
       return;
     }
     if (!data) {
-      setPinError("Wrong PIN. गलत पिन।");
+      setPinError(t("Wrong PIN.", "गलत पिन।"));
       setPin("");
       return;
     }
@@ -90,16 +93,18 @@ export default function LoginPage() {
         <div aria-hidden className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
         <div aria-hidden className="absolute -bottom-20 left-8 h-48 w-48 rounded-full bg-saffron-400/20 blur-3xl" />
         <div className="relative mx-auto max-w-md">
-          <div className="bg-voice grid h-14 w-14 place-items-center rounded-2xl shadow-lg ring-4 ring-white/15">
-            <Mic className="h-7 w-7" aria-hidden />
+          <div className="flex items-start justify-between">
+            <div className="bg-voice grid h-14 w-14 place-items-center rounded-2xl shadow-lg ring-4 ring-white/15">
+              <Mic className="h-7 w-7" aria-hidden />
+            </div>
+            <LangToggle tone="onDark" />
           </div>
           <h1 className="mt-5 text-4xl font-extrabold tracking-tight">ASHA Awaaz</h1>
-          <p className="mt-2 text-lg font-medium text-white/95">बोलिए, फ़ॉर्म अपने आप भरेगा</p>
-          <p className="text-white/80">Speak the visit. The form fills itself.</p>
+          <p className="mt-2 text-lg font-medium text-white/90">{t("Speak the visit. The form fills itself.", "बोलिए, फ़ॉर्म अपने आप भरेगा।")}</p>
           <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
-            {["14 official forms · 14 सरकारी फ़ॉर्म", "Works offline · बिना नेटवर्क", "Hindi voice · हिंदी आवाज़"].map((t) => (
-              <span key={t} className="rounded-full bg-white/15 px-3 py-1 ring-1 ring-white/20">
-                {t}
+            {[t("14 official forms", "14 सरकारी फ़ॉर्म"), t("Works offline", "बिना नेटवर्क चलता है"), t("Hindi voice", "हिंदी आवाज़")].map((chip) => (
+              <span key={chip} className="rounded-full bg-white/15 px-3 py-1 ring-1 ring-white/20">
+                {chip}
               </span>
             ))}
           </div>
@@ -117,14 +122,13 @@ export default function LoginPage() {
         {state.kind === "no-tables" && <SetupNotice detail={state.detail} />}
         {state.kind === "error" && (
           <Notice tone="danger" icon={<TriangleAlert className="h-5 w-5" />}>
-            Could not reach the database: {state.message}
+            {t("Could not reach the database", "डेटाबेस से जुड़ नहीं पाए")}: {state.message}
           </Notice>
         )}
 
         {state.kind === "ready" && !selected && (
           <section className="card p-4">
-            <h2 className="text-lg font-bold">Who is using the app?</h2>
-            <p className="mb-3 text-sm text-ink-faint">कौन लॉग इन कर रहा है?</p>
+            <h2 className="mb-3 text-lg font-bold">{t("Who is using the app?", "कौन लॉग इन कर रहा है?")}</h2>
             <ul className="space-y-2">
               {state.users.map((u) => (
                 <li key={u.id}>
@@ -142,7 +146,7 @@ export default function LoginPage() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-base font-semibold">{u.name}</span>
                       <span className="text-sm text-ink-faint">
-                        {ROLE_LABELS[u.role].en} · {ROLE_LABELS[u.role].hi}
+                        {pick(ROLE_LABELS[u.role])}
                       </span>
                     </span>
                     <ChevronRight className="h-5 w-5 text-ink-faint" aria-hidden />
@@ -151,7 +155,7 @@ export default function LoginPage() {
               ))}
             </ul>
             <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-ink-faint">
-              <ShieldCheck className="h-4 w-4" aria-hidden /> Demo only: made-up village and people.
+              <ShieldCheck className="h-4 w-4" aria-hidden /> {t("Demo only: made-up village and people.", "केवल डेमो: काल्पनिक गाँव और लोग।")}
             </p>
           </section>
         )}
@@ -164,11 +168,11 @@ export default function LoginPage() {
               </span>
               <div>
                 <p className="text-lg font-bold">{selected.name}</p>
-                <p className="text-sm text-ink-faint">{ROLE_LABELS[selected.role].en}</p>
+                <p className="text-sm text-ink-faint">{pick(ROLE_LABELS[selected.role])}</p>
               </div>
             </div>
             <label htmlFor="pin" className="mt-5 block font-semibold">
-              4-digit PIN <span className="font-normal text-ink-faint">· पिन डालें</span>
+              {t("4-digit PIN", "4 अंकों का पिन")}
             </label>
             <input
               id="pin"
@@ -196,10 +200,10 @@ export default function LoginPage() {
                   setPinError(null);
                 }}
               >
-                Back
+                {t("Back", "वापस")}
               </Button>
               <Button type="submit" disabled={pin.length !== 4 || checking}>
-                {checking ? "Checking…" : "Log in"}
+                {checking ? t("Checking…", "जाँच रहे हैं…") : t("Log in", "लॉग इन")}
               </Button>
             </div>
           </form>

@@ -191,9 +191,18 @@ export function sortDue(items: DueItem[]): DueItem[] {
   return [...items].sort((a, b) => a.priority - b.priority || rank[a.status] - rank[b.status] || a.due.localeCompare(b.due));
 }
 
-/** The spoken morning briefing, in Hindi: the top items by name, then a count of the rest. */
-export function briefingText(ashaName: string, items: DueItem[], top = 5): string {
+/** The spoken morning briefing (Hindi by default): the top items by name, then a count of the rest. */
+export function briefingText(ashaName: string, items: DueItem[], top = 5, lang: "en" | "hi" = "hi"): string {
   const first = ashaName.split(" ")[0];
+  if (lang === "en") {
+    if (!items.length) return `Good morning ${first}. No urgent visits today.`;
+    const sorted = sortDue(items);
+    const lines = sorted.slice(0, top).map((it, i) => `${i + 1}. ${it.memberName}: ${it.title.en}${it.status === "overdue" ? ", overdue" : ""}.`);
+    const rest = sorted.length - top;
+    const cbacRest = sorted.slice(top).filter((i) => i.formCode === "F2").length;
+    const tail = rest > 0 ? (cbacRest === rest ? ` Also, ${rest} people are due for CBAC.` : ` Also, ${rest} more tasks are pending.`) : "";
+    return `Good morning ${first}. Today's urgent work: ${lines.join(" ")}${tail}`;
+  }
   if (!items.length) return `नमस्ते ${first} जी। आज कोई ज़रूरी भ्रमण बाकी नहीं है।`;
   const sorted = sortDue(items);
   const lines = sorted.slice(0, top).map((it, i) => `${i + 1}. ${it.memberName}: ${it.title.hi}${it.status === "overdue" ? ", देर हो गई है" : ""}।`);

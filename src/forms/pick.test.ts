@@ -19,6 +19,10 @@ describe("pickForm", () => {
     expect(pickForm("टीका लगवाया", forms("F3", "F8"))?.code).toBe("F8");
     expect(pickForm("डिलीवरी हो गई", forms("F6", "F7"))?.code).toBe("F7");
   });
+  it("understands the English examples shown on screen", () => {
+    expect(pickForm("second ANC", forms("F5", "F6", "F7"))).toMatchObject({ code: "F6", visit: "anc-2" });
+    expect(pickForm("newborn visit day 7", forms("F3", "F8"))).toMatchObject({ code: "F3", visit: "day-7" });
+  });
   it("returns null when nothing matches", () => {
     expect(pickForm("नमस्ते", FORMS.filter((f) => f.code === "F12"))).toBeNull();
   });

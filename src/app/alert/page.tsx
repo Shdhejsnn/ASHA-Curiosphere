@@ -2,6 +2,8 @@
 
 import { Ambulance, ArrowRight, Ban, Bell, Check, Hospital, Loader2, Phone, TriangleAlert, Volume2 } from "lucide-react";
 import { Button, Notice, Skeleton } from "@/components/ui";
+import { useLang } from "@/lib/i18n";
+import { LangToggle } from "@/components/LangToggle";
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -36,6 +38,7 @@ function AlertPageContent() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const spoken = useRef(false);
+  const { t, pick, lang } = useLang();
 
   useEffect(() => {
     const session = loadSession();
@@ -77,21 +80,26 @@ function AlertPageContent() {
   const hits = alert?.details?.length ? alert.details : null;
   const red = alert?.level === "red";
 
-  // Say it out loud once, in Hindi.
+  // Say it out loud once, in the app's language.
   useEffect(() => {
     if (!alert || spoken.current) return;
     spoken.current = true;
-    const who = member?.name ? `${member.name}। ` : "";
+    const hi = lang === "hi";
+    const stop = hi ? "। " : ". ";
+    const who = member?.name ? `${member.name}${stop}` : "";
+    const head = red ? (hi ? "ख़तरा" : "Danger") : hi ? "ध्यान दें" : "Attention";
     const text = hits
-      ? `${red ? "ख़तरा।" : "ध्यान दें।"} ${who}${hits.map((h) => h.reason.hi).join("। ")}। ${hits[0].action.hi}`
-      : `${red ? "ख़तरा।" : "ध्यान दें।"} ${who}${alert.reason}`;
+      ? `${head}${stop}${who}${hits.map((h) => h.reason[lang]).join(stop)}${stop}${hits[0].action[lang]}`
+      : `${head}${stop}${who}${alert.reason}`;
     void speak(text);
+    // lang is read once per alert; switching language does not repeat it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alert, member, hits, red]);
 
   async function save() {
     if (!alert || !decision) return;
     if (decision === "refused" && !note.trim()) {
-      setError("Please write why the family refused. · परिवार ने मना क्यों किया, लिखें।");
+      setError(t("Please write why the family refused.", "परिवार ने मना क्यों किया, लिखें।"));
       return;
     }
     setSaving(true);
@@ -128,22 +136,22 @@ function AlertPageContent() {
                 {red && <span aria-hidden className="absolute inset-0 animate-ping rounded-2xl bg-white/40 motion-reduce:animate-none" />}
                 <TriangleAlert className="relative h-7 w-7" aria-hidden />
               </span>
-              <div>
-                <p className="text-sm font-bold uppercase tracking-widest opacity-90">{red ? "Danger · ख़तरा" : "Attention · ध्यान दें"}</p>
-                <h1 className="text-3xl font-extrabold leading-tight">{member?.name ?? "Alert"}</h1>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold uppercase tracking-widest opacity-90">{red ? t("Danger", "ख़तरा") : t("Attention", "ध्यान दें")}</p>
+                <h1 className="text-3xl font-extrabold leading-tight">{member?.name ?? t("Alert", "अलर्ट")}</h1>
               </div>
+              <LangToggle tone={red ? "onDark" : "light"} />
             </div>
 
             <ul className="mt-6 space-y-3">
               {(hits ?? [{ id: "x", level: alert.level, reason: { en: alert.reason, hi: "" }, action: { en: "", hi: "" } }]).map((h) => (
                 <li key={h.id + h.reason.en} className={`rounded-2xl p-4 backdrop-blur ${red ? "bg-white/12 ring-1 ring-white/25" : "bg-white/80 ring-1 ring-saffron-400/40"}`}>
-                  <p className="text-xl font-bold leading-snug">{h.reason.hi || h.reason.en}</p>
-                  {h.reason.hi && <p className="text-sm opacity-90">{h.reason.en}</p>}
+                  <p className="text-xl font-bold leading-snug">{pick(h.reason)}</p>
                   {h.action.en && (
                     <p className={`mt-3 flex gap-2 rounded-xl p-3 font-semibold ${red ? "bg-white text-red-800" : "bg-saffron-50 text-ink"}`}>
                       <ArrowRight className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
                       <span>
-                        {h.action.hi} <span className="block text-sm font-normal opacity-90">{h.action.en}</span>
+                        {pick(h.action)}
                       </span>
                     </p>
                   )}
@@ -156,7 +164,7 @@ function AlertPageContent() {
                 href="tel:108"
                 className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl text-lg font-bold shadow-lg active:scale-[0.98] ${red ? "bg-white text-red-700" : "bg-red-600 text-white"}`}
               >
-                <Phone className="h-5 w-5" aria-hidden /> Call 108
+                <Phone className="h-5 w-5" aria-hidden /> {t("Call 108", "108 पर कॉल")}
               </a>
               <button
                 type="button"
@@ -166,20 +174,19 @@ function AlertPageContent() {
                 }}
                 className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl text-lg font-semibold ring-2 active:scale-[0.98] ${red ? "ring-white/70" : "ring-ink/30"}`}
               >
-                <Volume2 className="h-5 w-5" aria-hidden /> Hear again
+                <Volume2 className="h-5 w-5" aria-hidden /> {t("Hear again", "फिर सुनें")}
               </button>
             </div>
             {village && (
               <p className="mt-3 flex items-center gap-1.5 text-sm opacity-90">
                 <Hospital className="h-4 w-4 shrink-0" aria-hidden />
-                Nearest: {village.phc} ({village.block}) · Sub-centre: {village.sub_centre}
+                {t("Nearest", "नज़दीकी")}: {village.phc} ({village.block}) · {t("Sub-centre", "उप-केंद्र")}: {village.sub_centre}
               </p>
             )}
 
             <section className="card mt-6 p-4 text-ink">
-              <h2 className="text-lg font-bold">What did you do?</h2>
-              <p className="text-sm text-ink-faint">आपने क्या किया?</p>
-              <div className="mt-3 space-y-2" role="radiogroup" aria-label="What did you do?">
+              <h2 className="text-lg font-bold">{t("What did you do?", "आपने क्या किया?")}</h2>
+              <div className="mt-3 space-y-2" role="radiogroup" aria-label={t("What did you do?", "आपने क्या किया?")}>
                 {(
                   [
                     ["referred", "Referred now", "अभी रेफ़र किया", Ambulance],
@@ -200,10 +207,7 @@ function AlertPageContent() {
                       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${on ? "bg-brand-700 text-white" : "bg-canvas text-ink-soft"}`} aria-hidden>
                         <Icon className="h-5 w-5" />
                       </span>
-                      <span>
-                        <span className="block font-semibold">{en}</span>
-                        <span className="block text-sm text-ink-faint">{hi}</span>
-                      </span>
+                      <span className="font-semibold">{t(en, hi)}</span>
                     </button>
                   );
                 })}
@@ -211,7 +215,7 @@ function AlertPageContent() {
               {decision && (
                 <label className="mt-3 block">
                   <span className="text-sm font-semibold">
-                    {decision === "refused" ? "Why did they refuse? (required) · मना क्यों किया? (ज़रूरी)" : "Which facility? · कौन-सा अस्पताल?"}
+                    {decision === "refused" ? t("Why did they refuse? (required)", "मना क्यों किया? (ज़रूरी)") : t("Which facility?", "कौन-सा अस्पताल?")}
                   </span>
                   <input
                     value={note}
@@ -223,11 +227,11 @@ function AlertPageContent() {
               )}
               <Button onClick={save} disabled={!decision || saving} size="lg" className="mt-4 w-full">
                 {saving ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Check className="h-5 w-5" aria-hidden />}
-                {saving ? "Saving…" : "Save · सेव करें"}
+                {saving ? t("Saving…", "सेव हो रहा है…") : t("Save", "सेव करें")}
               </Button>
               <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-faint">
                 <Bell className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                This alert appears on the ANM&apos;s dashboard. · यह अलर्ट एएनएम के डैशबोर्ड पर दिखता है।
+                {t("This alert appears on the ANM's dashboard.", "यह अलर्ट एएनएम के डैशबोर्ड पर दिखता है।")}
               </p>
             </section>
           </>

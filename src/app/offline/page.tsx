@@ -11,6 +11,8 @@ import { startRecording } from "@/lib/recorder";
 import { BottomNav } from "@/components/BottomNav";
 import { AudioLines, CircleCheck, CloudUpload, Database, Download, Mic, RefreshCw, Trash2, TriangleAlert, Wifi, WifiOff } from "lucide-react";
 import { Button, Notice } from "@/components/ui";
+import { useLang } from "@/lib/i18n";
+import { LangToggle } from "@/components/LangToggle";
 import type { AppUser } from "@/lib/types";
 
 const mb = (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`;
@@ -27,6 +29,7 @@ export default function OfflinePage() {
   const [test, setTest] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { t } = useLang();
 
   const refresh = useCallback(async (u: AppUser) => {
     setQueue(await pendingOps());
@@ -74,12 +77,17 @@ export default function OfflinePage() {
   return (
     <div className="min-h-screen pb-32">
       <main className="mx-auto max-w-md px-4 pt-5">
-        <h1 className="text-2xl font-extrabold tracking-tight">Offline</h1>
-        <p className="mb-4 text-sm text-ink-faint">ऑफ़लाइन सेटिंग · works without network</p>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight">{t("Offline", "ऑफ़लाइन")}</h1>
+            <p className="text-sm text-ink-faint">{t("Working without network", "बिना नेटवर्क काम")}</p>
+          </div>
+          <LangToggle />
+        </div>
 
         <div className={`mb-4 flex items-center gap-3 rounded-2xl p-3.5 font-semibold ${online ? "bg-brand-50 text-brand-800 ring-1 ring-brand-200" : "bg-ink text-white"}`} role="status">
           {online ? <Wifi className="h-5 w-5" aria-hidden /> : <WifiOff className="h-5 w-5" aria-hidden />}
-          {online ? "Online · नेटवर्क है" : "No network · नेटवर्क नहीं"}
+          {online ? t("Online", "नेटवर्क है") : t("No network", "नेटवर्क नहीं")}
         </div>
         {error && (
           <Notice tone="danger" icon={<TriangleAlert className="h-5 w-5" />} className="mb-4">
@@ -91,10 +99,10 @@ export default function OfflinePage() {
           <p className="text-sm text-ink-soft">
             {queue.length === 0 ? (
               <span className="inline-flex items-center gap-1.5 font-semibold text-brand-700">
-                <CircleCheck className="h-4 w-4" aria-hidden /> Nothing waiting. Everything is on the server. · सब भेज दिया गया।
+                <CircleCheck className="h-4 w-4" aria-hidden /> {t("Nothing waiting. Everything is on the server.", "कुछ बाकी नहीं। सब सर्वर पर भेज दिया गया।")}
               </span>
             ) : (
-              `${queue.length} waiting.`
+              t(`${queue.length} waiting.`, `${queue.length} बाकी।`)
             )}
           </p>
           {failed.length > 0 && (
@@ -109,11 +117,11 @@ export default function OfflinePage() {
           {queue.length > 0 && (
             <div className="mt-3 flex gap-2">
               <Button size="sm" disabled={!online || !!busy} onClick={() => run("send", async () => void (await flushOutbox()))}>
-                {busy === "send" ? "Sending…" : "Send now"}
+                {busy === "send" ? t("Sending…", "भेज रहे हैं…") : t("Send now", "अभी भेजें")}
               </Button>
               {failed.length > 0 && (
                 <Button size="sm" variant="secondary" className="text-red-800" onClick={() => run("drop", dropFailed)}>
-                  Discard failed
+                  {t("Discard failed", "न भेजे गए हटाएँ")}
                 </Button>
               )}
             </div>
@@ -122,20 +130,23 @@ export default function OfflinePage() {
 
         <Section icon={<Database className="h-5 w-5" />} en="Village copy on this phone" hi="फ़ोन में गाँव की जानकारी">
           <p className="text-sm text-ink-soft">
-            {savedAt ? `Saved ${new Date(savedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. Households, people, forms and alerts work without network.` : "Not saved yet. Open the app once with network."}
+            {savedAt ? t(`Saved ${new Date(savedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. Households, people, forms and alerts work without network.`, `${new Date(savedAt).toLocaleString("hi-IN", { dateStyle: "medium", timeStyle: "short" })} को सेव। घर, लोग, फ़ॉर्म और अलर्ट बिना नेटवर्क चलते हैं।`) : t("Not saved yet. Open the app once with network.", "अभी सेव नहीं। एक बार नेटवर्क के साथ ऐप खोलें।")}
           </p>
           <Button size="sm" variant="secondary" className="mt-3" disabled={!online || !!busy || !user?.village_id} onClick={() => run("copy", async () => void (await refreshSnapshot(user!.village_id!, user!.id)))}>
             <RefreshCw className={`h-4 w-4 ${busy === "copy" ? "animate-spin" : ""}`} aria-hidden />
-            {busy === "copy" ? "Updating…" : "Update now"}
+            {busy === "copy" ? t("Updating…", "अपडेट हो रहा है…") : t("Update now", "अभी अपडेट करें")}
           </Button>
         </Section>
 
         <Section icon={<AudioLines className="h-5 w-5" />} en="Hindi speech without network" hi="बिना नेटवर्क हिंदी आवाज़" voice>
           <p className="text-sm text-ink-soft">
-            Fill forms by voice with no network. One download of {mb(MODEL_BYTES)}, best on Wi-Fi. Values filled offline show in yellow for you to check.
+            {t(
+              `Fill forms by voice with no network. One download of ${mb(MODEL_BYTES)}, best on Wi-Fi. Values filled offline show in yellow for you to check.`,
+              `बिना नेटवर्क आवाज़ से फ़ॉर्म भरें। एक बार ${mb(MODEL_BYTES)} डाउनलोड, वाई-फ़ाई पर बेहतर। ऑफ़लाइन भरे मान पीले दिखेंगे, उन्हें जाँचें।`
+            )}
           </p>
           <p className="mt-1 text-xs text-ink-faint">
-            Model: AI4Bharat IndicConformer Hindi (int8),{" "}
+            {t("Model", "मॉडल")}: AI4Bharat IndicConformer Hindi (int8),{" "}
             <a className="underline" href={`https://huggingface.co/${MODEL_REPO}`} target="_blank" rel="noreferrer">
               {MODEL_REPO}
             </a>
@@ -157,21 +168,21 @@ export default function OfflinePage() {
                 })
               }
             >
-              <Download className="h-5 w-5" aria-hidden /> Download ({mb(MODEL_BYTES)}) · डाउनलोड करें
+              <Download className="h-5 w-5" aria-hidden /> {t(`Download (${mb(MODEL_BYTES)})`, `डाउनलोड करें (${mb(MODEL_BYTES)})`)}
             </Button>
           )}
           {progress !== null && (
-            <div className="mt-3" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Download progress">
+            <div className="mt-3" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={t("Download progress", "डाउनलोड प्रगति")}>
               <div className="h-3 overflow-hidden rounded-full bg-canvas">
                 <div className="bg-voice h-full transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
               </div>
-              <p className="mt-1 text-sm font-semibold">{Math.round(progress * 100)}% · keep this page open</p>
+              <p className="mt-1 text-sm font-semibold">{Math.round(progress * 100)}% · {t("keep this page open", "यह पेज खुला रखें")}</p>
             </div>
           )}
           {modelReady && (
             <>
               <p className="mt-3 inline-flex items-center gap-1.5 font-semibold text-brand-700">
-                <CircleCheck className="h-5 w-5" aria-hidden /> Downloaded and ready · तैयार
+                <CircleCheck className="h-5 w-5" aria-hidden /> {t("Downloaded and ready", "डाउनलोड हो गया, तैयार")}
               </p>
               <div className="mt-2 flex gap-2">
                 <Button
@@ -180,22 +191,22 @@ export default function OfflinePage() {
                   disabled={!!busy}
                   onClick={() =>
                     run("test", async () => {
-                      setTest("Loading the model… · मॉडल लोड हो रहा है…");
+                      setTest(t("Loading the model…", "मॉडल लोड हो रहा है…"));
                       const loadMs = await loadRecognizer();
-                      setTest("Speak in Hindi for 5 seconds… · 5 सेकंड हिंदी में बोलें…");
+                      setTest(t("Speak in Hindi for 5 seconds…", "5 सेकंड हिंदी में बोलें…"));
                       const rec = await startRecording();
                       await new Promise((r) => setTimeout(r, 5000));
                       const { samples, seconds } = await rec.stop();
-                      setTest("Recognising… · पहचान रहे हैं…");
+                      setTest(t("Recognising…", "पहचान रहे हैं…"));
                       const { text, ms } = await transcribeOffline(samples);
-                      setTest(`“${text || "(nothing heard)"}” · ${seconds.toFixed(1)} s of speech in ${(ms / 1000).toFixed(1)} s on this phone (model load ${(loadMs / 1000).toFixed(1)} s)`);
+                      setTest(t(`“${text || "(nothing heard)"}” · ${seconds.toFixed(1)} s of speech in ${(ms / 1000).toFixed(1)} s on this phone (model load ${(loadMs / 1000).toFixed(1)} s)`, `“${text || "(कुछ नहीं सुना)"}” · ${seconds.toFixed(1)} सेकंड की आवाज़, इस फ़ोन पर ${(ms / 1000).toFixed(1)} सेकंड में (मॉडल लोड ${(loadMs / 1000).toFixed(1)} सेकंड)`));
                     })
                   }
                 >
-                  <Mic className="h-4 w-4" aria-hidden /> {busy === "test" ? "Testing…" : "Test"}
+                  <Mic className="h-4 w-4" aria-hidden /> {busy === "test" ? t("Testing…", "जाँच रहे हैं…") : t("Test", "जाँचें")}
                 </Button>
                 <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => run("delete", deleteModel)}>
-                  <Trash2 className="h-4 w-4" aria-hidden /> Delete
+                  <Trash2 className="h-4 w-4" aria-hidden /> {t("Delete", "हटाएँ")}
                 </Button>
               </div>
               {test && <p className="mt-2 rounded-xl bg-indigo-50 p-3 text-sm text-ink">{test}</p>}
@@ -207,7 +218,7 @@ export default function OfflinePage() {
                 <div className="h-full bg-ink-faint" style={{ width: `${Math.min(100, (storage.usage / storage.quota) * 100)}%` }} />
               </div>
               <p className="mt-1 text-xs text-ink-faint">
-                Storage used by the app: {mb(storage.usage)} of {mb(storage.quota)} available.
+                {t(`Storage used by the app: ${mb(storage.usage)} of ${mb(storage.quota)} available.`, `ऐप ने ${mb(storage.quota)} में से ${mb(storage.usage)} जगह ली है।`)}
               </p>
             </div>
           )}
@@ -221,16 +232,14 @@ export default function OfflinePage() {
 }
 
 function Section({ icon, en, hi, voice, children }: { icon: React.ReactNode; en: string; hi: string; voice?: boolean; children: React.ReactNode }) {
+  const { t } = useLang();
   return (
     <section className="card mb-4 p-4">
       <div className="mb-2 flex items-center gap-3">
         <span aria-hidden className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${voice ? "bg-voice text-white" : "bg-brand-50 text-brand-700"}`}>
           {icon}
         </span>
-        <div>
-          <h2 className="font-bold leading-tight">{en}</h2>
-          <p className="text-sm text-ink-faint">{hi}</p>
-        </div>
+        <h2 className="font-bold leading-tight">{t(en, hi)}</h2>
       </div>
       {children}
     </section>
@@ -241,9 +250,10 @@ function Section({ icon, en, hi, voice, children }: { icon: React.ReactNode; en:
 function SystemCheck() {
   const [result, setResult] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { t } = useLang();
   return (
     <details className="mb-4 rounded-2xl border border-dashed border-line p-3 text-sm text-ink-soft">
-      <summary className="cursor-pointer font-semibold">System check (for setup)</summary>
+      <summary className="cursor-pointer font-semibold">{t("System check (for setup)", "सिस्टम जाँच (सेटअप के लिए)")}</summary>
       <p className="mt-2">Asks Gemini to turn &quot;ek sau pachaas by sau&quot; into digits.</p>
       <Button
         size="sm"

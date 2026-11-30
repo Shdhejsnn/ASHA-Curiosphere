@@ -5,6 +5,7 @@ import { missingRequired, visibleFields, visibleSections } from "@/forms/registr
 import type { FieldDef, FormContext, FormDef, Values } from "@/forms/types";
 import { MicError, startRecording, type Recorder } from "@/lib/recorder";
 import { preloadSpeech, speak, stopSpeaking } from "@/lib/speak";
+import { useLang } from "@/lib/i18n";
 import { questionFor, voiceFields } from "@/forms/voice";
 import { isModelReady, transcribeOffline } from "@/offline/model";
 import { parseAnswer, parseTranscript } from "@/offline/parse";
@@ -71,9 +72,13 @@ export function useVoiceFill(options: Options) {
   const [state, setState] = useState<VoiceState>(INITIAL);
   // Latest options in a ref, so timers and async steps never use stale values.
   const opts = useRef(options);
+  const { lang } = useLang();
+  const langRef = useRef(lang);
   useEffect(() => {
     opts.current = options;
+    langRef.current = lang;
   });
+  const tr = (en: string, hi: string) => (langRef.current === "hi" ? hi : en);
   const recorder = useRef<Recorder | null>(null);
   const answeringQuestion = useRef<Question | null>(null);
   const asked = useRef<Set<string>>(new Set());
@@ -92,7 +97,7 @@ export function useVoiceFill(options: Options) {
       ...missingRequired(form, values, ctx).filter((f) => byId.has(f.id)),
     ];
     const field = candidates.find((f) => f.type !== "repeat" && f.type !== "computed" && !asked.current.has(f.id));
-    return field ? { field, text: questionFor(field) } : null;
+    return field ? { field, text: questionFor(field, langRef.current) } : null;
   };
 
   const ask = (question: Question | null) => {
@@ -133,14 +138,14 @@ export function useVoiceFill(options: Options) {
       if (!(await isModelReady())) {
         patch({
           phase: focus ? "asking" : "error",
-          error: "No network. Download offline Hindi speech in Offline settings, or fill the form by tapping. · नेटवर्क नहीं है। ऑफ़लाइन सेटिंग में हिंदी स्पीच डाउनलोड करें, या टैप करके भरें।",
+          error: tr("No network. Download offline Hindi speech in the Offline tab, or fill the form by tapping.", "नेटवर्क नहीं है। ऑफ़लाइन टैब में हिंदी स्पीच डाउनलोड करें, या टैप करके भरें।"),
         });
         return null;
       }
       try {
         return await offlineFill(recording.samples, focus);
       } catch (e) {
-        patch({ phase: focus ? "asking" : "error", error: `Offline speech failed: ${e instanceof Error ? e.message : String(e)}` });
+        patch({ phase: focus ? "asking" : "error", error: `${tr("Offline speech failed", "ऑफ़लाइन आवाज़ नहीं चली")}: ${e instanceof Error ? e.message : String(e)}` });
         return null;
       }
     };
@@ -166,7 +171,7 @@ export function useVoiceFill(options: Options) {
         setState((s) => ({
           ...s,
           phase: focus ? "asking" : "error",
-          error: json.error ?? "Something went wrong. Please try again.",
+          error: json.error ?? tr("Something went wrong. Please try again.", "कुछ गड़बड़ हुई। फिर से कोशिश करें।"),
           transcript: focus ? s.transcript : (json.transcript ?? null),
         }));
         return;
@@ -185,7 +190,7 @@ export function useVoiceFill(options: Options) {
       filled: focus ? [...new Set([...s.filled, ...filled])] : filled,
       rejected: json.rejected,
       offline: !!json.offline,
-      error: filled.length === 0 && focus ? "Did not catch an answer. Speak again or skip." : null,
+      error: filled.length === 0 && focus ? tr("Did not catch an answer. Speak again or skip.", "जवाब समझ नहीं आया। फिर से बोलें या छोड़ें।") : null,
     }));
     if (focus && filled.length === 0) {
       // Let her try the same question again.
@@ -210,7 +215,7 @@ export function useVoiceFill(options: Options) {
       patch({
         phase: focus ? "asking" : "error",
         answering: false,
-        error: "Nothing was heard. Please speak again. · आवाज़ नहीं आई, फिर से बोलिए।",
+        error: tr("Nothing was heard. Please speak again.", "आवाज़ नहीं आई, फिर से बोलिए।"),
       });
       return;
     }
@@ -228,10 +233,10 @@ export function useVoiceFill(options: Options) {
       } catch (err) {
         const message =
           err instanceof MicError && err.kind === "denied"
-            ? "Microphone permission is off. Allow it in Chrome's site settings, or fill the form by tapping."
+            ? tr("Microphone permission is off. Allow it in Chrome's site settings, or fill the form by tapping.", "माइक की अनुमति बंद है। क्रोम की साइट सेटिंग में चालू करें, या टैप करके भरें।")
             : err instanceof Error
               ? err.message
-              : "Could not start recording.";
+              : tr("Could not start recording.", "रिकॉर्डिंग शुरू नहीं हुई।");
         patch({ phase: answerTo ? "asking" : "error", error: message });
         return;
       }

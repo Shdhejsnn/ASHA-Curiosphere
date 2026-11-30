@@ -12,6 +12,7 @@ import { alertUrl, formUrl, householdUrl } from "@/lib/routes";
 import { CalendarClock, ChevronRight, CircleCheck, ClipboardList, CloudOff, HeartPulse, RotateCcw, TriangleAlert } from "lucide-react";
 import { Badge, EmptyState, ListSkeleton, Notice, SectionTitle } from "@/components/ui";
 import { SayFormButton } from "@/components/voice/SayFormButton";
+import { useLang } from "@/lib/i18n";
 
 export default function MemberPage() {
   return (
@@ -32,6 +33,7 @@ function MemberPageContent() {
   const [member, setMember] = useState<MemberRow | null>(null);
   const [history, setHistory] = useState<SubmissionRow[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const { t, pick, lang } = useLang();
 
   useEffect(() => {
     if (!loadSession()) {
@@ -56,16 +58,16 @@ function MemberPageContent() {
     <main className="mx-auto min-h-screen max-w-md px-4 pb-16">
       <PageHeader
         back={member ? householdUrl(member.household_id) : "/home"}
-        title="Person"
-        subtitle="व्यक्ति · forms and history"
+        title={t("Person", "व्यक्ति")}
+        subtitle={t("Forms and history", "फ़ॉर्म और इतिहास")}
       />
       {justSaved && (
         <Notice tone="success" icon={<CircleCheck className="h-5 w-5" />} className="mb-4">
           <p className="font-semibold">
-            {justSaved === "phone" ? "Saved on the phone; it will be sent when there is network · फ़ोन में सेव, नेटवर्क आने पर भेजा जाएगा" : "Form submitted · फ़ॉर्म जमा हो गया"}
+            {justSaved === "phone" ? t("Saved on the phone; it will be sent when there is network", "फ़ोन में सेव, नेटवर्क आने पर भेजा जाएगा") : t("Form submitted", "फ़ॉर्म जमा हो गया")}
           </p>
-          {savedRisk === "amber" && <p className="mt-1 text-white/90">Needs attention: see below. · ध्यान देने वाली बात नीचे देखें।</p>}
-          {earned > 0 && <p className="mt-1 text-white/90">Incentive logged: ₹{earned} · प्रोत्साहन राशि दर्ज: ₹{earned}</p>}
+          {savedRisk === "amber" && <p className="mt-1 text-white/90">{t("Needs attention: see below.", "ध्यान देने वाली बात नीचे देखें।")}</p>}
+          {earned > 0 && <p className="mt-1 text-white/90">{t("Incentive logged", "प्रोत्साहन राशि दर्ज")}: ₹{earned}</p>}
         </Notice>
       )}
 
@@ -77,16 +79,16 @@ function MemberPageContent() {
           <div className="min-w-0">
             <p className="truncate text-lg font-bold">{member.name}</p>
             <p className="text-sm text-ink-soft">
-              {member.sex === "F" ? "Female · महिला" : member.sex === "M" ? "Male · पुरुष" : "—"} · {describeAge(member.date_of_birth)}
+              {member.sex === "F" ? t("Female", "महिला") : member.sex === "M" ? t("Male", "पुरुष") : "—"} · {describeAge(member.date_of_birth, today, lang)}
             </p>
             <div className="mt-1.5 flex flex-wrap gap-1">
               {member.is_pregnant && (
                 <Badge tone="pink">
-                  <HeartPulse className="h-3 w-3" aria-hidden /> Pregnant {weeksPregnant(member.lmp_date, today) ?? "?"} wk
+                  <HeartPulse className="h-3 w-3" aria-hidden /> {t("Pregnant", "गर्भवती")} {weeksPregnant(member.lmp_date, today) ?? "?"} {t("wk", "सप्ताह")}
                 </Badge>
               )}
-              {member.residence_status === "deceased" && <Badge>Deceased · मृत</Badge>}
-              {history.length > 0 && <Badge tone="brand">{history.length} forms filled</Badge>}
+              {member.residence_status === "deceased" && <Badge>{t("Deceased", "मृत")}</Badge>}
+              {history.length > 0 && <Badge tone="brand">{t(`${history.length} forms filled`, `${history.length} फ़ॉर्म भरे`)}</Badge>}
             </div>
           </div>
         </section>
@@ -103,11 +105,11 @@ function MemberPageContent() {
               <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1">
                 <span className="text-xs font-bold uppercase tracking-wider">
-                  {a.level === "red" ? "Danger · ख़तरा" : "High risk · उच्च जोखिम"} · {new Date(a.created_at).toLocaleDateString("en-IN")}
+                  {a.level === "red" ? t("Danger", "ख़तरा") : t("High risk", "उच्च जोखिम")} · {new Date(a.created_at).toLocaleDateString("en-IN")}
                 </span>
-                <span className="block font-semibold">{a.details?.map((d) => d.reason.hi).join("; ") || a.reason}</span>
-                {a.details?.[0] && <span className="block text-sm opacity-90">→ {a.details[0].action.hi}</span>}
-                {a.level === "red" && !a.referral_decision && <span className="mt-1.5 inline-block rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold">Referral not recorded yet · रेफ़रल अभी दर्ज नहीं</span>}
+                <span className="block font-semibold">{a.details?.map((d) => pick(d.reason)).join("; ") || a.reason}</span>
+                {a.details?.[0] && <span className="block text-sm opacity-90">→ {pick(a.details[0].action)}</span>}
+                {a.level === "red" && !a.referral_decision && <span className="mt-1.5 inline-block rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold">{t("Referral not recorded yet", "रेफ़रल अभी दर्ज नहीं")}</span>}
               </span>
               <ChevronRight className="h-5 w-5 shrink-0 opacity-80" aria-hidden />
             </Link>
@@ -121,7 +123,7 @@ function MemberPageContent() {
         <>
           {forms.length > 0 && <SayFormButton forms={forms} memberId={member.id} />}
           <SectionTitle en="Forms for this person" hi="इनके फ़ॉर्म" />
-          {forms.length === 0 && <p className="text-ink-soft">No forms apply.</p>}
+          {forms.length === 0 && <p className="text-ink-soft">{t("No forms apply.", "कोई फ़ॉर्म लागू नहीं।")}</p>}
           <ul className="space-y-2">
             {forms.map((form) => {
               const done = doneVisits(form.code);
@@ -135,11 +137,10 @@ function MemberPageContent() {
                       {form.code}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-semibold leading-tight">{form.title.en}</span>
-                      <span className="block text-sm text-ink-faint">{form.title.hi}</span>
+                      <span className="block font-semibold leading-tight">{pick(form.title)}</span>
                       {visitLabel && (
                         <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800">
-                          <CalendarClock className="h-3 w-3" aria-hidden /> Next: {visitLabel.en} · {visitLabel.hi}
+                          <CalendarClock className="h-3 w-3" aria-hidden /> {t("Next", "अगला")}: {pick(visitLabel)}
                         </span>
                       )}
                     </span>
@@ -157,7 +158,7 @@ function MemberPageContent() {
           <ol className="relative space-y-3 border-l-2 border-line pl-5">
             {history.map((s) => {
               const form = getForm(s.form_code);
-              const visit = form?.visits?.find((v) => v.value === s.visit_label)?.label.en;
+              const visit = form?.visits?.find((v) => v.value === s.visit_label)?.label;
               const dot = s.risk_level === "red" ? "bg-red-600" : s.risk_level === "amber" ? "bg-saffron-500" : "bg-brand-500";
               return (
                 <li key={s.id} className="relative">
@@ -165,39 +166,39 @@ function MemberPageContent() {
                   <div className="card p-3 text-sm">
                     <span className="flex items-center justify-between gap-2">
                       <span className="font-semibold">
-                        {form?.title.en ?? s.form_code}
-                        {visit ? ` · ${visit}` : ""}
+                        {form ? pick(form.title) : s.form_code}
+                        {visit ? ` · ${pick(visit)}` : ""}
                       </span>
                       {s.risk_level && s.risk_level !== "green" && (
                         <Badge tone={s.risk_level === "red" ? "red" : "amber"}>
                           <TriangleAlert className="h-3 w-3" aria-hidden />
-                          {s.risk_level === "red" ? "Danger" : "High risk"}
+                          {s.risk_level === "red" ? t("Danger", "ख़तरा") : t("High risk", "उच्च जोखिम")}
                         </Badge>
                       )}
                     </span>
                     <span className="mt-0.5 block text-ink-faint">
-                      {s.submitted_at ? new Date(s.submitted_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "draft"} · {Object.keys(s.data).length} fields
+                      {s.submitted_at ? new Date(s.submitted_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : t("draft", "ड्राफ़्ट")} · {t(`${Object.keys(s.data).length} fields`, `${Object.keys(s.data).length} खाने`)}
                     </span>
                     <span className="mt-1 flex flex-wrap gap-1">
                       {s._pending && (
                         <Badge>
-                          <CloudOff className="h-3 w-3" aria-hidden /> on the phone, not sent yet
+                          <CloudOff className="h-3 w-3" aria-hidden /> {t("on the phone, not sent yet", "फ़ोन में, अभी नहीं भेजा")}
                         </Badge>
                       )}
                       {s.status === "verified" && (
                         <Badge tone="brand">
-                          <CircleCheck className="h-3 w-3" aria-hidden /> verified
+                          <CircleCheck className="h-3 w-3" aria-hidden /> {t("verified", "जाँचा गया")}
                         </Badge>
                       )}
                       {s.status === "returned" && (
                         <Badge tone="amber">
-                          <RotateCcw className="h-3 w-3" aria-hidden /> returned
+                          <RotateCcw className="h-3 w-3" aria-hidden /> {t("returned", "लौटाया गया")}
                         </Badge>
                       )}
                     </span>
                     {s.status === "returned" && s.review_note && (
                       <span className="mt-2 block rounded-xl bg-saffron-50 p-2.5 text-saffron-700">
-                        Supervisor: “{s.review_note}” · fill the form again with the correction.
+                        {t(`Supervisor: “${s.review_note}”. Fill the form again with the correction.`, `पर्यवेक्षक: “${s.review_note}”। सुधार के साथ फ़ॉर्म फिर से भरें।`)}
                       </span>
                     )}
                   </div>

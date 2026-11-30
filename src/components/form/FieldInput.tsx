@@ -3,6 +3,7 @@
 import type { FieldDef, FormContext, Values } from "@/forms/types";
 import { localDateISO } from "@/lib/age";
 import { Check } from "lucide-react";
+import { useLang } from "@/lib/i18n";
 
 interface Props {
   field: FieldDef;
@@ -20,18 +21,19 @@ interface Props {
 const base = "w-full min-h-12 rounded-xl border bg-white px-3.5 py-3 text-base text-ink shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100";
 
 export function FieldLabel({ field, htmlFor }: { field: FieldDef; htmlFor?: string }) {
+  const { pick } = useLang();
   return (
     <label htmlFor={htmlFor} className="mb-1.5 block">
       <span className="block font-semibold leading-snug text-ink">
-        {field.label.en}
+        {pick(field.label)}
         {field.required && <span className="text-red-700"> *</span>}
       </span>
-      <span className="block text-sm leading-snug text-ink-faint">{field.label.hi}</span>
     </label>
   );
 }
 
 export function FieldInput({ field, value, onChange, values, ctx, invalid, idPrefix = "" }: Props) {
+  const { t, pick } = useLang();
   const id = `${idPrefix}${field.id}`;
   const border = invalid ? "border-red-500 ring-2 ring-red-200" : "border-line";
 
@@ -87,7 +89,7 @@ export function FieldInput({ field, value, onChange, values, ctx, invalid, idPre
         ...(field.type === "yesno_na" ? [{ v: "na", en: "N/A", hi: "लागू नहीं" }] : []),
       ];
       return (
-        <div id={id} role="radiogroup" aria-label={field.label.en} className={`flex gap-2 rounded-xl ${invalid ? "ring-1 ring-red-500" : ""}`}>
+        <div id={id} role="radiogroup" aria-label={pick(field.label)} className={`flex gap-2 rounded-xl ${invalid ? "ring-1 ring-red-500" : ""}`}>
           {choices.map((c) => {
             const on = value === c.v;
             return (
@@ -106,7 +108,7 @@ export function FieldInput({ field, value, onChange, values, ctx, invalid, idPre
                 }`}
               >
                 {on && <Check className="h-4 w-4" aria-hidden strokeWidth={3} />}
-                {c.en} · {c.hi}
+                {t(c.en, c.hi)}
               </button>
             );
           })}
@@ -118,7 +120,7 @@ export function FieldInput({ field, value, onChange, values, ctx, invalid, idPre
       const options = field.options ?? [];
       if (options.length <= 4) {
         return (
-          <div id={id} role="radiogroup" aria-label={field.label.en} className={`grid grid-cols-1 gap-2 rounded-lg ${invalid ? "ring-1 ring-red-500" : ""}`}>
+          <div id={id} role="radiogroup" aria-label={pick(field.label)} className={`grid grid-cols-1 gap-2 rounded-lg ${invalid ? "ring-1 ring-red-500" : ""}`}>
             {options.map((o) => {
               const on = value === o.value;
               return (
@@ -133,10 +135,7 @@ export function FieldInput({ field, value, onChange, values, ctx, invalid, idPre
                   <span aria-hidden className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${on ? "border-brand-700 bg-brand-700" : "border-slate-300"}`}>
                     {on && <span className="h-2 w-2 rounded-full bg-white" />}
                   </span>
-                  <span>
-                    <span className="block font-semibold">{o.label.en}</span>
-                    <span className="block text-sm text-ink-faint">{o.label.hi}</span>
-                  </span>
+                  <span className="font-semibold">{pick(o.label)}</span>
                 </button>
               );
             })}
@@ -145,10 +144,10 @@ export function FieldInput({ field, value, onChange, values, ctx, invalid, idPre
       }
       return (
         <select id={id} className={`${base} ${border}`} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value || undefined)}>
-          <option value="">Choose · चुनें</option>
+          <option value="">{t("Choose", "चुनें")}</option>
           {options.map((o) => (
             <option key={o.value} value={o.value}>
-              {o.label.en} · {o.label.hi}
+              {pick(o.label)}
             </option>
           ))}
         </select>
@@ -176,7 +175,7 @@ export function FieldInput({ field, value, onChange, values, ctx, invalid, idPre
                 className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-2 text-left text-sm font-medium transition ${on ? "border-brand-700 bg-brand-700 text-white" : "border-line bg-white hover:bg-canvas"}`}
               >
                 {on && <Check className="h-4 w-4 shrink-0" aria-hidden strokeWidth={3} />}
-                {o.label.en} · {o.label.hi}
+                {pick(o.label)}
               </button>
             );
           })}
