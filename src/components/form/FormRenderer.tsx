@@ -1,24 +1,53 @@
 "use client";
 
+import { memo } from "react";
 import { visibleFields, visibleSections, isEmpty } from "@/forms/registry";
 import type { FieldDef, FormContext, FormDef, Values } from "@/forms/types";
 import { FieldInput, FieldLabel } from "./FieldInput";
+
+/** How a field got its value; drives the green / yellow / red marking. */
+export type FieldMeta =
+  | { source: "voice"; confidence: "high" | "low"; evidence?: string }
+  | { source: "confirmed" };
 
 interface Props {
   form: FormDef;
   values: Values;
   onChange: (values: Values) => void;
   ctx: FormContext;
-  /** Show required-but-empty fields in red (set after a Submit attempt). */
+  /** Show required-but-empty fields in red (after a Submit attempt or a voice pass). */
   showErrors: boolean;
+  meta?: Record<string, FieldMeta>;
+  /** Called when she edits a field by hand (clears its voice marking). */
+  onFieldEdit?: (id: string) => void;
+  /** Called when she taps "Correct" on an unsure voice value. */
+  onConfirm?: (id: string) => void;
 }
 
-export function FormRenderer({ form, values, onChange, ctx, showErrors }: Props) {
+function statusOf(field: FieldDef, value: unknown, meta: FieldMeta | undefined, showErrors: boolean) {
+  if (meta?.source === "voice" && !isEmpty(value)) return meta.confidence === "low" ? "unsure" : "voice";
+  if (meta?.source === "confirmed" && !isEmpty(value)) return "confirmed";
+  if (showErrors && field.required && isEmpty(value)) return "missing";
+  return "plain";
+}
+
+const FRAME: Record<string, string> = {
+  voice: "border-l-4 border-emerald-500 pl-3",
+  confirmed: "border-l-4 border-emerald-500 pl-3",
+  unsure: "border-l-4 border-amber-400 bg-amber-50/60 pl-3 py-2 rounded-r-lg",
+  missing: "border-l-4 border-red-500 pl-3",
+  plain: "",
+};
+
+// Memoised: the voice status changes many times a second while recording, and the
+// form (which can be long) should not re-draw unless its own props change.
+export const FormRenderer = memo(function FormRenderer({ form, values, onChange, ctx, showErrors, meta = NO_META, onFieldEdit, onConfirm }: Props) {
   const set = (id: string, v: unknown) => {
     const next = { ...values };
     if (v === undefined) delete next[id];
     else next[id] = v;
     onChange(next);
+    onFieldEdit?.(id);
   };
 
   return (
@@ -34,41 +63,69 @@ export function FormRenderer({ form, values, onChange, ctx, showErrors }: Props)
             </p>
           )}
           <div className="mt-3 space-y-5">
-            {visibleFields(section, values, ctx).map((field) =>
-              field.type === "repeat" ? (
-                <RepeatInput
-                  key={field.id}
-                  field={field}
-                  rows={Array.isArray(values[field.id]) ? (values[field.id] as Values[]) : []}
-                  onChange={(rows) => set(field.id, rows.length ? rows : undefined)}
-                  ctx={ctx}
-                  showErrors={showErrors}
-                />
-              ) : (
-                <div key={field.id}>
-                  <FieldLabel field={field} htmlFor={field.id} />
-                  <FieldInput
-                    field={field}
-                    value={values[field.id]}
-                    onChange={(v) => set(field.id, v)}
-                    values={values}
-                    ctx={ctx}
-                    invalid={showErrors && !!field.required && isEmpty(values[field.id])}
-                  />
+            {visibleFields(section, values, ctx).map((field) => {
+              const status = statusOf(field, values[field.id], meta[field.id], showErrors);
+              const m = meta[field.id];
+              return (
+                <div key={field.id} className={FRAME[status]} data-field={field.id} data-status={status}>
+                  {field.type === "repeat" ? (
+                    <RepeatInput
+                      field={field}
+                      rows={Array.isArray(values[field.id]) ? (values[field.id] as Values[]) : []}
+                      onChange={(rows) => set(field.id, rows.length ? rows : undefined)}
+                      ctx={ctx}
+                      showErrors={showErrors}
+                    />
+                  ) : (
+                    <>
+                      <FieldLabel field={field} htmlFor={field.id} />
+                      <FieldInput
+                        field={field}
+                        value={values[field.id]}
+                        onChange={(v) => set(field.id, v)}
+                        values={values}
+                        ctx={ctx}
+                        invalid={status === "missing"}
+                      />
+                    </>
+                  )}
+                  {(status === "voice" || status === "confirmed") && (
+                    <p className="mt-1 text-xs font-medium text-emerald-800">
+                      {status === "voice" ? "🎤 Filled from voice · आवाज़ से भरा" : "✓ Checked · जाँचा गया"}
+                      {m?.source === "voice" && m.evidence ? <span className="font-normal text-slate-500"> · heard “{m.evidence}”</span> : null}
+                    </p>
+                  )}
+                  {status === "unsure" && (
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-amber-900">
+                        Please check · कृपया जाँचें
+                        {m?.source === "voice" && m.evidence ? <span className="font-normal"> · heard “{m.evidence}”</span> : null}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => onConfirm?.(field.id)}
+                        className="shrink-0 rounded-lg border border-emerald-600 bg-white px-3 py-1.5 text-sm font-medium text-emerald-800"
+                      >
+                        ✓ Correct · सही है
+                      </button>
+                    </div>
+                  )}
                   {field.help && (
                     <p className="mt-1 text-xs text-slate-500">
                       {field.help.en} · {field.help.hi}
                     </p>
                   )}
                 </div>
-              )
-            )}
+              );
+            })}
           </div>
         </section>
       ))}
     </div>
   );
-}
+});
+
+const NO_META: Record<string, FieldMeta> = {};
 
 function RepeatInput({
   field,

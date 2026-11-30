@@ -42,3 +42,6 @@ next-env.d.ts
 
 # allow the template
 !.env.example
+
+# test recordings (synthetic and real voices stay local)
+/test-audio/

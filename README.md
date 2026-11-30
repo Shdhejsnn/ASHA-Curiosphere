@@ -6,15 +6,19 @@ Built for the Scaler x Wispr Flow hackathon, "India Runs on Voice" (healthcare t
 
 ## Status
 
-Phase 1 (digital forms) of 7 is done:
+Phase 2 (speak and the fields fill) of 7 is done:
 
-- 14 forms copied field by field from official national formats (household folder, CBAC, HBNC, HBYC, pregnancy registration, ANC, delivery, immunisation, eligible couple, child feeding, malaria M-1, TB support, death notification, village meeting), in English and Hindi
-- Each form is one definition file in `src/forms/defs`; the screen is drawn from it, and Phase 2's voice filling will use the same definitions
-- Each person's page lists only the forms that apply (CBAC for 30+, HBNC for newborns, and so on) and suggests the next visit
-- Submit checks required fields and ranges, saves to Supabase and updates the register (pregnancy registered, delivery adds the babies, death closes the record)
-- `npm test` runs 77 checks on the form definitions, CBAC scoring, ages and dates
+- Big **Speak** button on every form. She talks in any Indian language; the app records 16 kHz WAV in the browser, Gemini transcribes it, and the words are matched only against the open form's fields
+- Gemini must answer in a strict JSON shape built from the form (valid field ids, types and options only); every value is checked again for range, option and date, and anything nobody actually said is dropped or marked unsure
+- Filled fields turn green, unsure ones yellow (with a "Correct" button), required empty ones red; Submit waits until yellow ones are checked
+- The app then asks out loud, in Hindi, for each missing or unsure field (Answer or Skip), and can read the filled values back
+- Each submission stores which fields came from voice, the words heard and the transcript, for supervisor review
+- Model racing: if one Gemini model is busy or slow, the next starts; a better model gets a short grace period over a lighter one
+- `npm run voice-eval` speaks 9 test visits (Hindi, Hinglish, one Marathi) through the real pipeline and scores every field
 
-Next: Phase 2, speak and the fields fill.
+Phase 1 (digital forms): 14 official forms in `src/forms/defs`, person pages that list only the forms that apply, Submit that keeps the register in step. `npm test` runs 100 checks.
+
+Next: Phase 3, what happens after Submit (danger alerts, due dates, incentives, morning briefing).
 
 ## Run it locally
 
@@ -23,7 +27,19 @@ Next: Phase 2, speak and the fields fill.
 3. Create the database tables: connect the Supabase project to this GitHub repo so it applies `supabase/migrations`, or run those SQL files in order in the Supabase SQL editor.
 4. `npm install`, then `npm run dev`, and open http://localhost:3000.
 
-On a phone on the same Wi-Fi, open `http://<your-computer-ip>:3000`.
+### On a phone
+
+Browsers only allow the microphone on secure pages. Two ways:
+
+- Easiest: run `npm run dev:phone`. On the phone, open Chrome, go to `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<your-computer-ip>:3000`, enable it and relaunch Chrome. Then open that address.
+- Or run `npm run dev:https` and open `https://<your-computer-ip>:3000`, accepting the certificate warning once.
+
+### Voice test with your own recordings
+
+Put recordings in `test-audio/` (git-ignored) and list them in `test-audio/cases.json`:
+`[{ "id": "01", "file": "01-household.wav", "form": "F1", "expect": { "head_name": "Ramesh Yadav" } }]`, then run `npm run voice-eval` while the app is running (set `BASE` if not on port 3000). WAV works everywhere; check other formats with one file first.
+
+Gemini free keys have a per-minute request limit. One visit uses 2-4 requests; the evaluation uses about 20 per run.
 
 ## Demo logins (made-up people)
 

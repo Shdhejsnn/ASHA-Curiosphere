@@ -1,14 +1,18 @@
 "use client";
 
-import { use, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { loadSession } from "@/lib/session";
 import { loadHousehold, loadMember, loadSubmissions, type HouseholdRow, type MemberRow } from "@/lib/data";
-import { getForm, missingRequired, outOfRange } from "@/forms/registry";
+import { getForm, missingRequired, outOfRange, visibleFields, visibleSections } from "@/forms/registry";
 import { prefill } from "@/forms/prefill";
-import type { FormContext, Values } from "@/forms/types";
+import { readBackText } from "@/forms/readback";
+import type { FieldDef, FormContext, Values } from "@/forms/types";
 import { submitForm } from "@/lib/submit";
-import { FormRenderer } from "@/components/form/FormRenderer";
+import { speak } from "@/lib/speak";
+import { FormRenderer, type FieldMeta } from "@/components/form/FormRenderer";
+import { MicButton, VoiceStatus } from "@/components/voice/VoiceControls";
+import { useVoiceFill, type VoiceApiResult } from "@/components/voice/useVoiceFill";
 import { PageHeader } from "@/components/PageHeader";
 import type { AppUser } from "@/lib/types";
 
@@ -25,11 +29,19 @@ export default function FormPage({ params }: { params: Promise<{ code: string }>
   const [member, setMember] = useState<MemberRow | null>(null);
   const [household, setHousehold] = useState<HouseholdRow | null>(null);
   const [doneVisits, setDoneVisits] = useState<string[]>([]);
-  const [values, setValues] = useState<Values>({});
+  const [values, setValuesState] = useState<Values>({});
+  const valuesRef = useRef<Values>({});
+  const [meta, setMeta] = useState<Record<string, FieldMeta>>({});
+  const transcripts = useRef<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const setValues = useCallback((v: Values) => {
+    valuesRef.current = v;
+    setValuesState(v);
+  }, []);
 
   useEffect(() => {
     const session = loadSession();
@@ -54,9 +66,59 @@ export default function FormPage({ params }: { params: Promise<{ code: string }>
         setError(e instanceof Error ? e.message : String(e));
       }
     })();
-  }, [form, memberId, householdId, router]);
+  }, [form, memberId, householdId, router, setValues]);
 
   const ctx: FormContext = useMemo(() => ({ visit, member, today: new Date() }), [visit, member]);
+
+  // Merge a voice result into the form. Repeat fields (members, babies) get the
+  // spoken rows appended; everything else is set, and marked for the colours.
+  const onVoiceResult = useCallback(
+    (result: VoiceApiResult, focus?: string): Values => {
+      if (!form) return valuesRef.current;
+      if (result.transcript) transcripts.current.push(result.transcript);
+      const next = { ...valuesRef.current };
+      const repeatIds = new Set(form.sections.flatMap((s) => s.fields).filter((f) => f.type === "repeat").map((f) => f.id));
+      for (const [id, value] of Object.entries(result.values)) {
+        if (repeatIds.has(id) && Array.isArray(value)) {
+          const existing = Array.isArray(next[id]) ? (next[id] as Values[]) : [];
+          next[id] = [...existing.filter((r) => Object.keys(r).length > 0), ...(value as Values[])];
+        } else {
+          next[id] = value;
+        }
+      }
+      setValues(next);
+      setMeta((old) => {
+        const m = { ...old };
+        for (const id of Object.keys(result.values)) {
+          const unsure = result.lowConfidence.includes(id) && id !== focus;
+          m[id] = { source: "voice", confidence: unsure ? "low" : "high", evidence: result.evidence[id] };
+        }
+        return m;
+      });
+      setShowErrors(true);
+      return next;
+    },
+    [form, setValues]
+  );
+
+  const onFieldEdit = useCallback(
+    (id: string) =>
+      setMeta((old) => {
+        if (!(id in old)) return old;
+        const m = { ...old };
+        delete m[id];
+        return m;
+      }),
+    []
+  );
+  const onConfirm = useCallback((id: string) => setMeta((old) => ({ ...old, [id]: { source: "confirmed" } })), []);
+
+  const voice = useVoiceFill({
+    form: form ?? { code: "", title: { en: "", hi: "" }, source: { name: "" }, subject: "asha", sections: [] },
+    ctx,
+    getValues: () => valuesRef.current,
+    onResult: onVoiceResult,
+  });
 
   if (!form) {
     return (
@@ -68,12 +130,19 @@ export default function FormPage({ params }: { params: Promise<{ code: string }>
 
   const missing = loaded ? missingRequired(form, values, ctx) : [];
   const badRange = loaded ? outOfRange(form, values, ctx) : [];
+  const visibleIds = new Set(visibleSections(form, values, ctx).flatMap((s) => visibleFields(s, values, ctx)).map((f) => f.id));
+  const unsure = Object.entries(meta)
+    .filter(([id, m]) => m.source === "voice" && m.confidence === "low" && visibleIds.has(id) && values[id] !== undefined)
+    .map(([id]) => id);
+  const fieldById = new Map<string, FieldDef>(form.sections.flatMap((s) => s.fields).map((f) => [f.id, f]));
+  const labelFor = (id: string) => fieldById.get(id)?.label.en ?? id;
   const back = memberId ? `/member/${memberId}` : householdId ? `/household/${householdId}` : "/home";
+  const needsVisit = !!form.visits && !visit;
 
   async function onSubmit() {
     if (!form || !user) return;
     setShowErrors(true);
-    if (missing.length || badRange.length) {
+    if (missing.length || badRange.length || unsure.length) {
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -88,6 +157,8 @@ export default function FormPage({ params }: { params: Promise<{ code: string }>
         villageId: user.village_id ?? "",
         memberId,
         householdId: householdId ?? member?.household_id ?? null,
+        fieldMeta: meta,
+        transcript: transcripts.current.length ? transcripts.current.join("\n") : null,
       });
       if (memberId) router.push(`/member/${memberId}?saved=1`);
       else if (result.householdId) router.push(`/household/${result.householdId}`);
@@ -124,15 +195,36 @@ export default function FormPage({ params }: { params: Promise<{ code: string }>
               );
             })}
           </div>
-          {!visit && <p className="mt-2 text-sm text-red-700">Choose which visit this is. · कौन-सा भ्रमण है, चुनें।</p>}
+          {needsVisit && <p className="mt-2 text-sm text-red-700">Choose which visit this is. · कौन-सा भ्रमण है, चुनें।</p>}
         </div>
       )}
 
-      {showErrors && (missing.length > 0 || badRange.length > 0) && (
+      {loaded && !needsVisit && (
+        <VoiceStatus
+          state={voice.state}
+          onAnswer={(q) => void voice.start(q)}
+          onStopAnswer={() => void voice.stop()}
+          onSkip={voice.skip}
+          onCancel={voice.cancel}
+          onDismissError={voice.dismissError}
+          onReadBack={() => {
+            const text = readBackText(form.code, valuesRef.current, voice.state.filled, ctx);
+            if (text) void speak(text);
+          }}
+          labelFor={labelFor}
+        />
+      )}
+
+      {showErrors && (missing.length > 0 || badRange.length > 0 || unsure.length > 0) && voice.state.phase !== "recording" && (
         <div role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900">
           {missing.length > 0 && (
             <p>
               <span className="font-semibold">Still empty · अभी खाली:</span> {missing.map((m) => m.label.en).join(", ")}
+            </p>
+          )}
+          {unsure.length > 0 && (
+            <p className="mt-1">
+              <span className="font-semibold">Please check (yellow) · पीले वाले जाँचें:</span> {unsure.map(labelFor).join(", ")}
             </p>
           )}
           {badRange.length > 0 && (
@@ -147,20 +239,39 @@ export default function FormPage({ params }: { params: Promise<{ code: string }>
       {error && <p className="mb-4 rounded-xl border border-red-300 bg-red-50 p-3 text-red-900">{error}</p>}
       {!loaded && !error && <p className="text-slate-500">Loading…</p>}
 
-      {loaded && (!form.visits || visit) && (
-        <FormRenderer form={form} values={values} onChange={setValues} ctx={ctx} showErrors={showErrors} />
+      {loaded && !needsVisit && (
+        <FormRenderer
+          form={form}
+          values={values}
+          onChange={setValues}
+          ctx={ctx}
+          showErrors={showErrors}
+          meta={meta}
+          onFieldEdit={onFieldEdit}
+          onConfirm={onConfirm}
+        />
       )}
 
       <p className="mt-6 text-xs text-slate-500">
-        Official format: {form.source.url ? <a className="underline" href={form.source.url} target="_blank" rel="noreferrer">{form.source.name}</a> : form.source.name}
+        Official format:{" "}
+        {form.source.url ? (
+          <a className="underline" href={form.source.url} target="_blank" rel="noreferrer">
+            {form.source.name}
+          </a>
+        ) : (
+          form.source.name
+        )}
       </p>
 
       <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/95 p-3 backdrop-blur">
         <div className="mx-auto flex max-w-md gap-3">
+          {loaded && !needsVisit && (
+            <MicButton state={voice.state} onStart={() => void voice.start()} onStop={() => void voice.stop()} />
+          )}
           <button
             type="button"
             onClick={onSubmit}
-            disabled={!loaded || saving || (!!form.visits && !visit)}
+            disabled={!loaded || saving || needsVisit || voice.state.phase === "recording" || voice.state.phase === "processing"}
             className="flex-1 rounded-xl bg-teal-700 py-4 text-lg font-semibold text-white disabled:opacity-40"
           >
             {saving ? "Submitting…" : "Submit · जमा करें"}

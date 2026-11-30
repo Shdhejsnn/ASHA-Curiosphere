@@ -13,6 +13,10 @@ export interface SubmitInput {
   villageId: string;
   memberId?: string | null;
   householdId?: string | null;
+  /** Per field: filled from voice (and how sure), or checked by the ASHA. */
+  fieldMeta?: Record<string, unknown>;
+  /** Everything she said while filling this form, for the supervisor to review. */
+  transcript?: string | null;
 }
 
 export interface SubmitResult {
@@ -50,6 +54,8 @@ export async function submitForm(input: SubmitInput): Promise<SubmitResult> {
         member_id: memberId ?? null,
         asha_id: ashaId,
         data,
+        field_meta: Object.fromEntries(Object.entries(input.fieldMeta ?? {}).filter(([id]) => id in data)),
+        transcript: input.transcript ?? null,
         status: "submitted",
         submitted_at: new Date().toISOString(),
       })

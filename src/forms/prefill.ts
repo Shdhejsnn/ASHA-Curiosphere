@@ -1,3 +1,4 @@
+import { localDateISO } from "@/lib/age";
 import type { Values } from "./types";
 
 export interface PrefillMember {
@@ -28,8 +29,24 @@ export interface PrefillHousehold {
 
 const clean = (v: Values): Values => Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null && x !== undefined && x !== ""));
 
+// Dates of the visit or event she is recording now: default to today, she can change them.
+const TODAY_DEFAULT_FIELDS: Record<string, string[]> = {
+  F6: ["visit_date"],
+  F9: ["visit_date"],
+  F10: ["visit_date"],
+  F11: ["test_date"],
+  F12: ["visit_date"],
+  F14: ["meeting_date"],
+};
+
 /** Values already known from the person's record, so the ASHA does not repeat them. */
-export function prefill(code: string, opts: { member?: PrefillMember | null; household?: PrefillHousehold | null }): Values {
+export function prefill(code: string, opts: { member?: PrefillMember | null; household?: PrefillHousehold | null; today?: Date }): Values {
+  const today = localDateISO(opts.today ?? new Date());
+  const dates = Object.fromEntries((TODAY_DEFAULT_FIELDS[code] ?? []).map((id) => [id, today]));
+  return { ...dates, ...prefillFromRecord(code, opts) };
+}
+
+function prefillFromRecord(code: string, opts: { member?: PrefillMember | null; household?: PrefillHousehold | null }): Values {
   const { member, household } = opts;
   switch (code) {
     case "F1":

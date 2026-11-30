@@ -255,7 +255,8 @@ export const F7_DELIVERY: FormDef = {
     {
       id: "babies",
       title: L("Baby details", "बच्चे की जानकारी"),
-      showIf: (v) => Number(v.live_births ?? 0) > 0,
+      // Shown until the count says no live births, so voice can fill babies and count together.
+      showIf: (v) => v.live_births === undefined || Number(v.live_births) > 0,
       fields: [
         f.repeat("babies", "Babies", "बच्चे", [
           f.select("term", "Full-term or preterm", "पूरे समय पर या समय से पहले", [opt("full_term", "Full-term", "पूरे समय पर"), opt("preterm", "Preterm", "समय से पहले")]),

@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:phone": "next dev -H 0.0.0.0",
+    "dev:https": "next dev --experimental-https -H 0.0.0.0",
+    "voice-eval": "node scripts/voice-eval.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.52.0",
