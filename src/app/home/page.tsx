@@ -8,6 +8,7 @@ import { clearSession, loadSession } from "@/lib/session";
 import { ROLE_LABELS, type AppUser, type Household, type Village } from "@/lib/types";
 import { ageInDays, weeksPregnant } from "@/lib/age";
 import { SetupNotice } from "@/components/SetupNotice";
+import { TodayPanel } from "@/components/TodayPanel";
 
 type Data = { village: Village | null; households: Household[] };
 
@@ -24,7 +25,9 @@ function HomeContent() {
   const [user, setUser] = useState<AppUser | null>(null);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<{ missing: boolean; message: string } | null>(null);
-  const saved = useSearchParams().get("saved");
+  const search = useSearchParams();
+  const saved = search.get("saved");
+  const earned = Number(search.get("earned") ?? 0);
 
   useEffect(() => {
     const session = loadSession();
@@ -127,18 +130,27 @@ function HomeContent() {
           {saved && (
             <p role="status" className="mb-4 rounded-xl bg-teal-700 p-3 font-medium text-white">
               Form submitted · फ़ॉर्म जमा हो गया
+              {earned > 0 && <span className="block text-sm font-normal">Incentive logged: ₹{earned}</span>}
             </p>
           )}
 
           {user.role === "asha" && (
-            <div className="mb-6 grid grid-cols-2 gap-2">
+            <TodayPanel ashaId={user.id} ashaName={user.name} members={data.households.flatMap((h) => h.members)} />
+          )}
+
+          {user.role === "asha" && (
+            <div className="mb-6 grid grid-cols-3 gap-2">
               <Link href="/form/F1" className="rounded-xl border border-teal-700 bg-teal-50 p-3 text-center font-medium text-teal-900">
-                + New household
+                + New house
                 <span className="block text-sm font-normal">नया घर</span>
               </Link>
               <Link href="/form/F14" className="rounded-xl border border-teal-700 bg-teal-50 p-3 text-center font-medium text-teal-900">
                 Village meeting
                 <span className="block text-sm font-normal">गाँव की बैठक</span>
+              </Link>
+              <Link href="/incentives" className="rounded-xl border border-teal-700 bg-teal-50 p-3 text-center font-medium text-teal-900">
+                My incentives
+                <span className="block text-sm font-normal">मेरी प्रोत्साहन राशि</span>
               </Link>
             </div>
           )}

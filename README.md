@@ -6,7 +6,15 @@ Built for the Scaler x Wispr Flow hackathon, "India Runs on Voice" (healthcare t
 
 ## Status
 
-Phase 2 (speak and the fields fill) of 7 is done:
+Phase 3 (what happens after Submit) of 7 is done:
+
+- Danger-sign rules (`src/rules/danger.ts`) run on every submitted form: fixed checks, no AI. Thresholds come from the forms themselves where printed (HBNC: newborn temperature, weight, sepsis signs, mother's pads and fever; CBAC: score above 4, any Part B symptom) and from the BRD drafts otherwise. **Draft: a clinician must verify them before any real use.**
+- A red result opens a full-screen alert, spoken in Hindi, with reasons, what to do, a 108 call button and the referral decision (referred, already at facility, or family refused with a reason). Amber marks the person as high-risk.
+- Today's due list on the home screen, worked out live from birth dates, pregnancies and past forms (`src/rules/due.ts`): newborn visit days, ANC, delivery due, HBYC months, vaccines from the National Immunization Schedule, TB doses, Antara, CBAC. A **Briefing** button reads it aloud in Hindi.
+- Incentives logged per submission at the national NHM 2025-26 rates (`src/rules/incentives.ts`, with Annexure I references); **My incentives** shows the month's total.
+- `npm test` runs 132 checks, including rule boundaries (BP 139/89 green, 140/90 amber, 160/110 red; Hb 6.9 red, 7.0 amber).
+
+Phase 2 (speak and the fields fill):
 
 - Big **Speak** button on every form. She talks in any Indian language; the app records 16 kHz WAV in the browser, Gemini transcribes it, and the words are matched only against the open form's fields
 - Gemini must answer in a strict JSON shape built from the form (valid field ids, types and options only); every value is checked again for range, option and date, and anything nobody actually said is dropped or marked unsure
@@ -16,9 +24,9 @@ Phase 2 (speak and the fields fill) of 7 is done:
 - Model racing: if one Gemini model is busy or slow, the next starts; a better model gets a short grace period over a lighter one
 - `npm run voice-eval` speaks 9 test visits (Hindi, Hinglish, one Marathi) through the real pipeline and scores every field
 
-Phase 1 (digital forms): 14 official forms in `src/forms/defs`, person pages that list only the forms that apply, Submit that keeps the register in step. `npm test` runs 100 checks.
+Phase 1 (digital forms): 14 official forms in `src/forms/defs`, person pages that list only the forms that apply, Submit that keeps the register in step.
 
-Next: Phase 3, what happens after Submit (danger alerts, due dates, incentives, morning briefing).
+Next: Phase 4, supervisor screens (ANM, Facilitator, CHO, MO): alerts, form checking, claims.
 
 ## Run it locally
 

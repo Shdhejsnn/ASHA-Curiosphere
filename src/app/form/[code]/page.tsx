@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { loadSession } from "@/lib/session";
-import { loadHousehold, loadMember, loadSubmissions, type HouseholdRow, type MemberRow } from "@/lib/data";
+import { loadHousehold, loadMember, loadSubmissions, type HouseholdRow, type MemberRow, type SubmissionRow } from "@/lib/data";
 import { getForm, missingRequired, outOfRange, visibleFields, visibleSections } from "@/forms/registry";
 import { prefill } from "@/forms/prefill";
 import { readBackText } from "@/forms/readback";
@@ -29,6 +29,7 @@ export default function FormPage({ params }: { params: Promise<{ code: string }>
   const [member, setMember] = useState<MemberRow | null>(null);
   const [household, setHousehold] = useState<HouseholdRow | null>(null);
   const [doneVisits, setDoneVisits] = useState<string[]>([]);
+  const [earlier, setEarlier] = useState<SubmissionRow[]>([]);
   const [values, setValuesState] = useState<Values>({});
   const valuesRef = useRef<Values>({});
   const [meta, setMeta] = useState<Record<string, FieldMeta>>({});
@@ -51,21 +52,30 @@ export default function FormPage({ params }: { params: Promise<{ code: string }>
     }
     setUser(session);
     if (!form) return;
+    // Ignore results from a load that has been superseded (React runs effects
+    // twice in development, and a slow first load must never overwrite what
+    // the ASHA has already entered).
+    let cancelled = false;
     (async () => {
       try {
         const m = memberId ? await loadMember(memberId) : null;
         const hId = householdId ?? m?.household_id ?? null;
         const h = hId && form.code === "F1" ? await loadHousehold(hId) : null;
         const subs = memberId ? await loadSubmissions({ memberId, formCode: form.code }) : [];
+        if (cancelled) return;
         setMember(m);
         setHousehold(h);
         setDoneVisits(subs.map((s) => s.visit_label).filter((v): v is string => !!v));
+        setEarlier(subs);
         setValues(prefill(form.code, { member: m, household: h }));
         setLoaded(true);
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
       }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [form, memberId, householdId, router, setValues]);
 
   const ctx: FormContext = useMemo(() => ({ visit, member, today: new Date() }), [visit, member]);
@@ -159,10 +169,13 @@ export default function FormPage({ params }: { params: Promise<{ code: string }>
         householdId: householdId ?? member?.household_id ?? null,
         fieldMeta: meta,
         transcript: transcripts.current.length ? transcripts.current.join("\n") : null,
+        earlier,
       });
-      if (memberId) router.push(`/member/${memberId}?saved=1`);
+      const earned = result.incentives.reduce((sum, r) => sum + r.amount, 0);
+      if (result.risk.level === "red" && result.alertId) router.push(`/alert/${result.alertId}`);
+      else if (memberId) router.push(`/member/${memberId}?saved=1&risk=${result.risk.level}&earned=${earned}`);
       else if (result.householdId) router.push(`/household/${result.householdId}`);
-      else router.push("/home?saved=1");
+      else router.push(`/home?saved=1&earned=${earned}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setSaving(false);

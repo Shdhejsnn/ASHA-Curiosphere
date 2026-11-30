@@ -4,7 +4,7 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { loadSession } from "@/lib/session";
-import { loadMember, loadSubmissions, type MemberRow, type SubmissionRow } from "@/lib/data";
+import { loadAlerts, loadMember, loadSubmissions, type AlertRow, type MemberRow, type SubmissionRow } from "@/lib/data";
 import { describeAge, weeksPregnant } from "@/lib/age";
 import { formsForMember, getForm } from "@/forms/registry";
 import { PageHeader } from "@/components/PageHeader";
@@ -12,7 +12,11 @@ import { PageHeader } from "@/components/PageHeader";
 export default function MemberPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const justSaved = useSearchParams().get("saved");
+  const search = useSearchParams();
+  const justSaved = search.get("saved");
+  const savedRisk = search.get("risk");
+  const earned = Number(search.get("earned") ?? 0);
+  const [alerts, setAlerts] = useState<AlertRow[]>([]);
   const [member, setMember] = useState<MemberRow | null>(null);
   const [history, setHistory] = useState<SubmissionRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -22,10 +26,11 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
       router.replace("/");
       return;
     }
-    Promise.all([loadMember(id), loadSubmissions({ memberId: id })]).then(
-      ([m, s]) => {
+    Promise.all([loadMember(id), loadSubmissions({ memberId: id }), loadAlerts({ memberId: id, openOnly: true })]).then(
+      ([m, s, a]) => {
         setMember(m);
         setHistory(s);
+        setAlerts(a);
       },
       (e: Error) => setError(e.message)
     );
@@ -49,9 +54,30 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
         }
       />
       {justSaved && (
-        <p role="status" className="mb-4 rounded-xl bg-teal-700 p-3 font-medium text-white">
-          Form submitted · फ़ॉर्म जमा हो गया
-        </p>
+        <div role="status" className="mb-4 rounded-xl bg-teal-700 p-3 text-white">
+          <p className="font-medium">Form submitted · फ़ॉर्म जमा हो गया</p>
+          {savedRisk === "amber" && <p className="mt-1 text-sm">Needs attention: see below. · ध्यान देने वाली बात नीचे देखें।</p>}
+          {earned > 0 && <p className="mt-1 text-sm">Incentive logged: ₹{earned} · प्रोत्साहन राशि दर्ज: ₹{earned}</p>}
+        </div>
+      )}
+
+      {alerts.length > 0 && (
+        <section className="mb-6 space-y-2">
+          {alerts.map((a) => (
+            <Link
+              key={a.id}
+              href={`/alert/${a.id}`}
+              className={`block rounded-xl p-3 ${a.level === "red" ? "bg-red-700 text-white" : "border border-amber-300 bg-amber-50 text-amber-950"}`}
+            >
+              <span className="text-xs font-semibold uppercase tracking-wide">
+                {a.level === "red" ? "Danger · ख़तरा" : "High risk · उच्च जोखिम"} · {new Date(a.created_at).toLocaleDateString("en-IN")}
+              </span>
+              <span className="block font-medium">{a.details?.map((d) => d.reason.hi).join("; ") || a.reason}</span>
+              {a.details?.[0] && <span className="block text-sm opacity-90">→ {a.details[0].action.hi}</span>}
+              {a.level === "red" && !a.referral_decision && <span className="mt-1 block text-sm font-semibold">Referral not recorded yet · रेफ़रल अभी दर्ज नहीं</span>}
+            </Link>
+          ))}
+        </section>
       )}
       {error && <p className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">{error}</p>}
 
@@ -92,9 +118,16 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
               const visit = form?.visits?.find((v) => v.value === s.visit_label)?.label.en;
               return (
                 <li key={s.id} className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
-                  <span className="font-medium">
-                    {form?.title.en ?? s.form_code}
-                    {visit ? ` · ${visit}` : ""}
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="font-medium">
+                      {form?.title.en ?? s.form_code}
+                      {visit ? ` · ${visit}` : ""}
+                    </span>
+                    {s.risk_level && s.risk_level !== "green" && (
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${s.risk_level === "red" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-900"}`}>
+                        {s.risk_level === "red" ? "Danger" : "High risk"}
+                      </span>
+                    )}
                   </span>
                   <span className="block text-slate-500">
                     {s.submitted_at ? new Date(s.submitted_at).toLocaleString("en-IN") : "draft"} · {Object.keys(s.data).length} fields
